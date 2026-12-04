@@ -31,7 +31,7 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
     mandateId: core.mandate.id, mandateIds: [core.mandate.id, core.mandate2.id, core.router_mandate.id].map(String),
     router: { hook: core.router_hook.address, pool: core.router_pool.pool, poolId: core.router_pool.poolId }, admin: core.admin.address, pool: d.pool,
     factory: getOfficialBasicMint(official).factory, factoryGas: String(basicFactorySendGasLimit(official)),
-    ens: { registry: dep.ens.ensv2.ETHRegistry, subregistry: core.ensSubregistry.address },
+    ens: { registry: dep.ens.ensv2.ETHRegistry, subregistry: (core.ensReg_registry ?? core.ensSubregistry).address }, // the pruneable one once scripts/ens-registry.js ran
     parent: dep.ens.name, resolver: core.ensResolver.address, universalResolver: dep.ens.ensv2.UniversalResolver,
     erc8004Registry: '0x8004A818BFB912233c491871b3d84c89A494BD9e',
     stateView: '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c',
