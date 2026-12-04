@@ -1,0 +1,8 @@
+[
+  { "t": 5, "source": "testnet-daily", "text": "Sepolia block times steady; faucet queues shorter than last week." },
+  { "t": 25, "source": "fictional-wire", "text": "tWETH liquidity providers report quiet session on the Throttle test pool." },
+  { "t": 45, "source": "testnet-daily", "text": "Mild optimism: testnet developers expect tWETH demand to tick up this hour." },
+  { "t": 80, "source": "fictional-wire", "text": "Analyst note (fictional): tUSD supply unchanged, no peg concerns on testnet." },
+  { "t": 110, "source": "testnet-daily", "text": "Slightly bearish chatter: a large tWETH test wallet moved funds between its own addresses." },
+  { "t": 150, "source": "fictional-wire", "text": "Throttle test pool volume flat; fees accrue as usual." }
+]
