@@ -18,7 +18,7 @@ import {ThrottleHook} from "../src/ThrottleHook.sol";
 import {ThrottleGate} from "../src/ThrottleGate.sol";
 import {TestToken} from "../src/test-tokens/TestToken.sol";
 
-/// @notice M3 deploy (Sepolia). TEST TOKENS, TEAM-SEEDED POOL. Broadcast as Principal:
+/// @notice Sepolia deploy. TEST TOKENS, TEAM-SEEDED POOL. Broadcast as Principal:
 ///   forge script script/Deploy.s.sol --rpc-url $RPC --broadcast   (PRINCIPAL_PK read from env, never passed on the command line)
 /// Env: STEADY_ACCOUNT (AGENT_STEADY's BasicAccount), ATTACKER_ADDR. Addresses are read from the broadcast file by scripts/setup-mandate.js.
 contract Deploy is Script {

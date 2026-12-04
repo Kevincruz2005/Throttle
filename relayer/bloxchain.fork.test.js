@@ -1,4 +1,4 @@
-// M1 fork test. Run: node --env-file=.env --test relayer/bloxchain.fork.test.js
+// Bloxchain account fork test. Run: node --env-file=.env --test relayer/bloxchain.fork.test.js
 // Skips without SEPOLIA_RPC_URL or anvil. Never sends to the real chain (local anvil fork only).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

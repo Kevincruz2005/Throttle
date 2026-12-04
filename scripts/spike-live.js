@@ -1,4 +1,4 @@
-// M1 live Bloxchain spike (BUILD.md §8 M1). Sends real Sepolia txs: run only after the human gate.
+// Bloxchain spike: agent-signed ping on a live account (official factory). Sends real Sepolia txs.
 //   node --env-file=.env scripts/spike-live.js
 // Resumable: each finished step is saved to deployments/sepolia.json and skipped on rerun.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

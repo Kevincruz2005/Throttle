@@ -33,7 +33,7 @@
       "tx": "0xf7c1f11039f3bbfbddfcceb7d23874b135161183a2fc88b2e52b02a1dbe0d03b"
     }
   },
-  "m3": {
+  "core": {
     "deploy": {
       "gate": "0x5c12f0a0eff4de6f3598810943900a1232842572",
       "hook": "0x2b5140cade6d017ebaee56e81966fe631bbc60c0",

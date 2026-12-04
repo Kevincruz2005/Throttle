@@ -55,7 +55,7 @@ contract SepoliaHookForkTest is Test {
         while (address(tUSD) > address(tWETH)) tUSD = new TestToken("Test USD", "tUSD", 6, address(this));
         gate = new ThrottleGate(pm);
 
-        // mine a flag-correct salt and deploy through the standard CREATE2 deployer, as the M3 script will
+        // mine a flag-correct salt and deploy through the standard CREATE2 deployer, as the deploy script will
         uint160 flags = uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG);
         bytes memory args = abi.encode(pm, address(gate), address(this));
         (address want, bytes32 salt) = HookMiner.find(CREATE2_DEPLOYER, flags, type(ThrottleHook).creationCode, args);

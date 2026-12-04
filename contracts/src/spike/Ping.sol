@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-/// M1 spike target: `ping` is registered on the Bloxchain account, `pong` deliberately is not.
+/// Spike target: `ping` is registered on the Bloxchain account, `pong` deliberately is not.
 contract Ping {
     uint256 public count;
 

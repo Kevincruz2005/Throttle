@@ -1,10 +1,10 @@
 // FORK ONLY (needs anvil_* RPCs): early approve of the pending ceiling raise reverts BeforeReleaseTime; after +86401 s it executes.
-// Live we only REQUEST (setup-mandate.js); the approve happens in M11. Refuses to run unless the RPC supports evm_increaseTime.
+// Live we only REQUEST (setup-mandate.js); the approve runs once the 24 h lock has passed. Refuses to run unless the RPC supports evm_increaseTime.
 import { explainError } from '@bloxchain/sdk';
 import { approveTimeLock } from '../relayer/bloxchain.js';
-import { principal, pub, dep, step, gateAbi } from './m3-lib.js';
+import { principal, pub, dep, step, gateAbi } from './lib.js';
 
-const admin = dep.m3.admin.address, { gate } = dep.m3.deploy, { txId } = dep.m3.ceilingRequest, mid = BigInt(dep.m3.mandate.id);
+const admin = dep.core.admin.address, { gate } = dep.core.deploy, { txId } = dep.core.ceilingRequest, mid = BigInt(dep.core.mandate.id);
 await step('forkTimelock', async () => {
   let early;
   try { await approveTimeLock(principal, admin, BigInt(txId)); } catch (e) { early = explainError(e)?.errorName ?? e.message; }

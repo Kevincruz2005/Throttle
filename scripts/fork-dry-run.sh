@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One-command M3 dry run on a LOCAL anvil fork of Sepolia. No live txs; writes only under $SCRATCH.
-#   SCRATCH=/some/dir bash scripts/m3-dry-run.sh        (run twice to see it resume)
+# One-command dry run of deploy, setup and live checks on a LOCAL anvil fork of Sepolia. No live txs; writes only under $SCRATCH.
+#   SCRATCH=/some/dir bash scripts/fork-dry-run.sh        (run twice to see it resume)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SCRATCH=${SCRATCH:?set SCRATCH to a scratch directory}; PORT=${PORT:-8599}
@@ -20,5 +20,5 @@ if grep -q '"deploy"' "$DEPLOYMENTS_PATH"; then echo "skip forge deploy (recorde
   (cd contracts && forge script script/Deploy.s.sol --rpc-url "$SEPOLIA_RPC_URL" --broadcast --slow 2>&1 | scrub | tail -12)
 fi
 node scripts/setup-mandate.js 2>&1 | scrub | tail -${TAIL:-40}
-node scripts/m3-checks.js 2>&1 | scrub | tail -20
+node scripts/live-checks.js 2>&1 | scrub | tail -20
 node scripts/fork-timelock-check.js 2>&1 | scrub | tail -10

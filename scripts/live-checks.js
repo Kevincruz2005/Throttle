@@ -1,12 +1,12 @@
-// M3 live acceptance (BUILD.md §8 M3): in-window fill, oversize refusal, agent-signed direct transfer rejected by the Account.
-//   node --env-file=.env scripts/m3-checks.js     (needs setup-mandate.js done). Resumable; verdicts come from gate events and balances.
+// Live acceptance checks: in-window fill, oversize refusal, agent-signed direct transfer rejected by the Account.
+//   node --env-file=.env scripts/live-checks.js     (needs setup-mandate.js done). Resumable; verdicts come from gate events and balances.
 import { parseEventLogs } from 'viem';
 import { agentCall } from '../relayer/bloxchain.js';
-import { env, agent, relayer, pub, dep, step, log, gateAbi, erc20Abi, fn, encodeParams, opType } from './m3-lib.js';
+import { env, agent, relayer, pub, dep, step, log, gateAbi, erc20Abi, fn, encodeParams, opType } from './lib.js';
 
-const { gate, tUSD, tWETH } = dep.m3.deploy;
+const { gate, tUSD, tWETH } = dep.core.deploy;
 const acct = dep.spike.account.address;
-const mid = BigInt(dep.m3.mandate.id);
+const mid = BigInt(dep.core.mandate.id);
 const bal = (t, a) => pub.readContract({ address: t, abi: erc20Abi, functionName: 'balanceOf', args: [a] });
 const snap = async () => ({ usd: await bal(tUSD, acct), weth: await bal(tWETH, acct), pmUsd: await bal(tUSD, '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543'), gate: (await bal(tUSD, gate)) + (await bal(tWETH, gate)) });
 const gateEvents = async (hash) => parseEventLogs({ abi: gateAbi, logs: (await pub.getTransactionReceipt({ hash })).logs.filter((l) => l.address.toLowerCase() === gate.toLowerCase()) });
@@ -59,4 +59,4 @@ await step('directTransfer', async () => {
   log('REJECTED: agent-signed tUSD.transfer(attacker, 1) (unregistered selector, ResourceNotFound), mined and reverted in the Account', 'RELAYER → account', hash);
   return { tx: hash, gasUsed: rc.gasUsed };
 });
-console.log('m3 checks done');
+console.log('live checks done');

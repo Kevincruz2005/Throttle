@@ -1,12 +1,12 @@
-// M3 setup (BUILD.md §6, §8 M3): deployment record, admin account, mandate, agent wiring, enroll, start the 24 h ceiling raise.
+// Setup after deploy: deployment record, admin account, mandate, agent wiring, consent, enroll, start the 24 h ceiling raise.
 //   node --env-file=.env scripts/setup-mandate.js      (live only after the human gate)
-// Resumable: finished steps live in deployments JSON under `m3`. Overrides: DEPLOYMENTS_PATH, TX_LOG_PATH, BROADCAST_JSON, SEPOLIA_RPC_URL.
+// Resumable: finished steps live in deployments JSON under `core`. Overrides: DEPLOYMENTS_PATH, TX_LOG_PATH, BROADCAST_JSON, SEPOLIA_RPC_URL.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodeAbiParameters, keccak256, maxUint256, parseEventLogs } from 'viem';
 import { TxAction as T } from '@bloxchain/sdk';
 import { mintAccount, registerFunctions, grantRoles, agentCall, requestTimeLock, OWNER_ROLE, AGENT_ROLE, BROADCASTER_ROLE, GCS } from '../relayer/bloxchain.js';
-import { env, principal, relayer, agent, pub, dep, step, log, gateAbi, erc20Abi, fn, encodeParams, opType } from './m3-lib.js';
+import { env, principal, relayer, agent, pub, dep, step, log, gateAbi, erc20Abi, fn, encodeParams, opType } from './lib.js';
 
 const BROADCAST = env.BROADCAST_JSON ?? fileURLToPath(new URL('../contracts/broadcast/Deploy.s.sol/11155111/run-latest.json', import.meta.url));
 const SIGN = T.SIGN_META_REQUEST_AND_APPROVE, EXEC = T.EXECUTE_META_REQUEST_AND_APPROVE;

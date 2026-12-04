@@ -1,4 +1,4 @@
-// Bloxchain account helpers (M1 spike). SDK 2.0.2 where it works, viem where it does not.
+// Bloxchain account helpers. SDK 2.0.2 where it works, viem where it does not.
 import { readFileSync } from 'node:fs';
 import { createPublicClient, createWalletClient, http, keccak256, toBytes, toFunctionSelector } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
