@@ -1,0 +1,29 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "slicer.throttle-kevin.eth",
+  "description": "Throttle slicer: an order-slicing trading agent run by the Throttle team on Ethereum Sepolia under a Throttle mandate. Testnet only: it trades test tokens against a team-seeded pool and holds no real value.",
+  "image": "",
+  "services": [
+    {
+      "name": "ENS",
+      "endpoint": "slicer.throttle-kevin.eth",
+      "version": "v1"
+    },
+    {
+      "name": "agentWallet",
+      "endpoint": "eip155:11155111:0x2baC3f9c63Bc5B397AD04f7ee8fF039d395FA51c"
+    },
+    {
+      "name": "bloxchainAccount",
+      "endpoint": "eip155:11155111:0x9Ff6E37D75AE8F654242BC0efE0f043b41045618"
+    }
+  ],
+  "x402Support": false,
+  "active": true,
+  "registrations": [
+    {
+      "agentId": null,
+      "agentRegistry": "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    }
+  ]
+}

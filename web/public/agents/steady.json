@@ -1,0 +1,29 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "steady.throttle-kevin.eth",
+  "description": "Throttle steady: a steady-cadence trading agent run by the Throttle team on Ethereum Sepolia under a Throttle mandate. Testnet only: it trades test tokens against a team-seeded pool and holds no real value.",
+  "image": "",
+  "services": [
+    {
+      "name": "ENS",
+      "endpoint": "steady.throttle-kevin.eth",
+      "version": "v1"
+    },
+    {
+      "name": "agentWallet",
+      "endpoint": "eip155:11155111:0x172F24C1bD597e7292e3B7e7C9708d10ffA3f40D"
+    },
+    {
+      "name": "bloxchainAccount",
+      "endpoint": "eip155:11155111:0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5"
+    }
+  ],
+  "x402Support": false,
+  "active": true,
+  "registrations": [
+    {
+      "agentId": null,
+      "agentRegistry": "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    }
+  ]
+}
