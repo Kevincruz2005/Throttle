@@ -32,5 +32,103 @@
     "ping2Allowed": {
       "tx": "0xf7c1f11039f3bbfbddfcceb7d23874b135161183a2fc88b2e52b02a1dbe0d03b"
     }
+  },
+  "m3": {
+    "deploy": {
+      "gate": "0x5c12f0a0eff4de6f3598810943900a1232842572",
+      "hook": "0x2b5140cade6d017ebaee56e81966fe631bbc60c0",
+      "tUSD": "0x848d6817e7217a20b7dc537ad86b966008f1e0c2",
+      "tWETH": "0xb8d8a16a87601ca65532ae786e4949ae16732292",
+      "pool": {
+        "currency0": "0x848d6817e7217a20b7dc537ad86b966008f1e0c2",
+        "currency1": "0xb8d8a16a87601ca65532ae786e4949ae16732292",
+        "fee": 3000,
+        "tickSpacing": 60,
+        "hooks": "0x2b5140cade6d017ebaee56e81966fe631bbc60c0"
+      },
+      "poolId": "0xe8d309dc1a16e26a967c21e20be18f503f720f7738703d88afccbbdca4792273",
+      "gasUsed": "90895143",
+      "txs": [
+        "0xc027da23bb2fba867ef58b070f78f674e7cc89f90914ccb23787aec2b7640274",
+        "0x7827eaee9be6a4c0c27935c17e65eb480172279f0aabc5fa2115851df5c02f24",
+        "0xa8f13b3149f5b9cce2ce42c1754fa55aedd30c50fb731d90c51090a1e5500b9f",
+        "0x79a1690136bd27162cb732916ff22b57464fba7fe5b9b76b596367b563dacfe0",
+        "0x2c34272bb40b15a8afced4428fc7c6edd02059b8f5a46af46af3e9765390d1ab",
+        "0x70f450e2d069767bc0c2c58f53cb884800e5a5904d927e77282b7535cec418e5",
+        "0xaf0a99bc860770d9c4daaf79fe051616d55dde5958c4e25d625ae6b746bf6332",
+        "0x66d656c522d101bd75d4e7bea11ee728de9f0ca4904285343727e3ebedf2e71e",
+        "0xc34f5a2394d535a841b8c2669aa5c582ef2c1a6f68a4a290a723407c7bb13076",
+        "0xb3087338dd1cecba706024f44f8e7a6b3e0c28b4dbe30ddb3dace0fddec29879",
+        "0x7a21ff6a6317134ae83f06b2bdfafb0e953b41ff8c89b0378ec52006e7a333d1",
+        "0xeead74aacb0e8174ea3b518a3ce3cc24c13bfb0b300d207fc39b78ce680c5b5a",
+        "0x9735713584c602fc47c530219985c1fb0c3dfb12fb295acbee790b165d950323",
+        "0x25b7c8a29aa9affc33eeeef2184f8581d3e87de5d34521340ce241cf40e78f83"
+      ]
+    },
+    "admin": {
+      "address": "0x647667B311f047e51973621850Ec44104094070d",
+      "tx": "0xc992e2a13d6c40d48cb6af5b835371142a7054af473a993bbddff55217cac117",
+      "gasUsed": "76738279"
+    },
+    "adminRegister": {
+      "tx": "0xf3dd0fb7e0ea2fb13a02b4eacc4f376389ac8bd2ec0de6310c5e687386ba316c",
+      "gasUsed": "24832536"
+    },
+    "adminGrant": {
+      "tx": "0xb12ccc25e755389cc3834cea0460c859f8bdebaa7343cdcbfab3b40912ec26a3",
+      "gasUsed": "21030929"
+    },
+    "mandate": {
+      "id": "1",
+      "tx": "0x96c756db6592a4a483cf517640a7434d7a5a27288072a56e120d70bc4935a841",
+      "gasUsed": "3988245"
+    },
+    "agentRegister": {
+      "tx": "0xe4369ca3ba7924ece2586966440c3acb81754c5d50fc7789d1314f45696c0d8a",
+      "gasUsed": "17506035"
+    },
+    "agentGrant": {
+      "tx": "0x0e7b09652e94d525b6f10ce66a8c4d950ecbd93a6bd9e33833e6e9df7de022e7",
+      "gasUsed": "19247745"
+    },
+    "approvetUSD": {
+      "tx": "0x816b17a8dec0a2fe53b46bd4b8ed425b623c55caecf65a10521c18f26c9abe70",
+      "gasUsed": "1627764"
+    },
+    "approvetWETH": {
+      "tx": "0x68cc4640d60e1a39facddcdc0b0a59e8de192162e0a582c561b14fd9540fe66f",
+      "gasUsed": "1627738"
+    },
+    "consent": {
+      "tx": "0x13cce803c532188f788ef7d0383095adb55a479aed99882b92ae31ea82881a32",
+      "gasUsed": "1517768"
+    },
+    "enroll": {
+      "tx": "0xa6bcc8321aff425018016ec6c91da948177dfd97d1d7186b1ac5d4f7b5730ec3",
+      "gasUsed": "2089259"
+    },
+    "ceilingRequest": {
+      "tx": "0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b",
+      "txId": "5",
+      "releaseTime": "1796455728",
+      "gasUsed": "1649670"
+    },
+    "inWindow": {
+      "tx": "0x561682e3d9d82f1aa9364feb8aa5e771d49df3066c29f70b0d0311e3bc18775a",
+      "gasUsed": "2412001",
+      "amountOut": "6646600400060678",
+      "impactBps": 0
+    },
+    "overWindow": {
+      "tx": "0xc864b6a1f0b866afa3ed6f0f3633b129e5932aa61f5613618752d13e2f022daa",
+      "gasUsed": "1927383",
+      "oldW": "50000000",
+      "newW": "50000000",
+      "S": "25000000"
+    },
+    "directTransfer": {
+      "tx": "0x030d3e10515701cb75b0a244b009d3296331ef64ef144bcbbf7c639ebf4047bd",
+      "gasUsed": "99224"
+    }
   }
 }
