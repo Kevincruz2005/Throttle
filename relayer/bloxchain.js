@@ -1,6 +1,6 @@
 // Bloxchain account helpers. SDK 2.0.2 where it works, viem where it does not.
 import { readFileSync } from 'node:fs';
-import { createPublicClient, createWalletClient, http, keccak256, toBytes, toFunctionSelector } from 'viem';
+import { createPublicClient, createWalletClient, encodeFunctionData, http, keccak256, toBytes, toFunctionSelector } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
 import {
@@ -149,16 +149,26 @@ export async function approveTimeLock(from, account, txId) {
   return { hash, gasUsed: receipt.gasUsed };
 }
 
+/** Agent side only: sign a call to `target.selector` through `account` (signer nonce read from chain). */
+export const signAgentCall = (agent, account, { target, selector, params = '0x', operationType = pingOpType, gasLimit = 200000n }) =>
+  signMeta(agent, account, {
+    requester: agent.address, target, gasLimit, operationType, executionSelector: selector,
+    executionParams: params, handlerSelector: GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,
+  });
+
+/** Calldata for the broadcaster's requestAndApproveExecution(signed) on the account. */
+export const requestAndApproveData = (account, signed) =>
+  encodeFunctionData({ abi: new GuardController(null, null, account).abi, functionName: 'requestAndApproveExecution', args: [signed] });
+
+export { SEND_GAS };
+
 /**
  * Agent signs `selector` call on `target` through the account; relayer submits requestAndApproveExecution.
  * Throws on outer revert (simulation) or on inner failure (assertInnerSuccess).
  * simulationMode 'skip' mines a rejected call anyway, so the rejection has an on-chain tx hash (err.hash).
  */
-export async function agentCall(agent, relayer, account, { target, selector, params = '0x', operationType = pingOpType, gasLimit = 200000n, simulationMode = 'strict' }) {
-  const signed = await signMeta(agent, account, {
-    requester: agent.address, target, gasLimit, operationType, executionSelector: selector,
-    executionParams: params, handlerSelector: GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,
-  });
+export async function agentCall(agent, relayer, account, { simulationMode = 'strict', ...call }) {
+  const signed = await signAgentCall(agent, account, call);
   const g = new GuardController(relayer.publicClient, relayer.walletClient, account, relayer.chain);
   const { hash } = await g.requestAndApproveExecution(signed, { from: relayer.address, gas: SEND_GAS, simulationMode });
   const mined = await relayer.publicClient.waitForTransactionReceipt({ hash });
