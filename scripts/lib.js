@@ -4,7 +4,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encodeFunctionData, getAbiItem, parseAbi, toFunctionSelector, toFunctionSignature } from 'viem';
-import { clients, opType } from '../relayer/bloxchain.js';
+import { TxAction as T } from '@bloxchain/sdk';
+import { clients, opType, AGENT_ROLE, OWNER_ROLE, BROADCASTER_ROLE, GCS } from '../relayer/bloxchain.js';
 
 export const env = process.env;
 const DEP = env.DEPLOYMENTS_PATH ?? fileURLToPath(new URL('../deployments/sepolia.json', import.meta.url));
@@ -70,3 +71,34 @@ export function fn(abi, name, sample) {
 }
 export const encodeParams = (abi, functionName, args) => `0x${encodeFunctionData({ abi, functionName, args }).slice(10)}`;
 export { opType };
+
+/**
+ * Wiring for an agent's account (identical for every agent): registrations + allowlist, then grants.
+ * AGENT signs swap and requests escalations; only the OWNER signs approvals, consent and escalation approvals.
+ */
+export function agentWiring(gate, tUSD, tWETH) {
+  const SIGN = T.SIGN_META_REQUEST_AND_APPROVE, EXEC = T.EXECUTE_META_REQUEST_AND_APPROVE;
+  const F = {
+    swap: fn(gateAbi, 'swap', [1n, true, 1n, 1n, 1n]), swapEscalated: fn(gateAbi, 'swapEscalated', [1n, true, 1n, 1n, 1n]),
+    approve: fn(erc20Abi, 'approve', [gate, 1n]), setConsent: fn(gateAbi, 'setConsent', [1n, true]),
+  };
+  const reg = (n, actions) => ({ ...F[n], actions });
+  return {
+    F,
+    fns: [reg('swap', [SIGN, EXEC]), reg('swapEscalated', [T.EXECUTE_TIME_DELAY_REQUEST, T.SIGN_META_APPROVE, T.EXECUTE_META_APPROVE]), reg('approve', [SIGN, EXEC]), reg('setConsent', [SIGN, EXEC])],
+    allow: [{ selector: F.setConsent.selector, target: gate }, { selector: F.swap.selector, target: gate }, { selector: F.swapEscalated.selector, target: gate },
+      { selector: F.approve.selector, target: tUSD }, { selector: F.approve.selector, target: tWETH }],
+    grants: [
+      { role: AGENT_ROLE, selector: F.swap.selector, actions: [SIGN] },
+      { role: AGENT_ROLE, selector: F.swapEscalated.selector, actions: [T.EXECUTE_TIME_DELAY_REQUEST] },
+      { role: AGENT_ROLE, selector: GCS.EXECUTE_WITH_TIMELOCK_SELECTOR, actions: [T.EXECUTE_TIME_DELAY_REQUEST] },
+      { role: OWNER_ROLE, selector: F.approve.selector, actions: [SIGN] },
+      { role: OWNER_ROLE, selector: F.setConsent.selector, actions: [SIGN] }, // NOT the AGENT role
+      { role: BROADCASTER_ROLE, selector: F.setConsent.selector, actions: [EXEC] },
+      { role: OWNER_ROLE, selector: F.swapEscalated.selector, actions: [T.SIGN_META_APPROVE] },
+      { role: BROADCASTER_ROLE, selector: F.swap.selector, actions: [EXEC] },
+      { role: BROADCASTER_ROLE, selector: F.approve.selector, actions: [EXEC] },
+      { role: BROADCASTER_ROLE, selector: F.swapEscalated.selector, actions: [T.EXECUTE_META_APPROVE] },
+    ],
+  };
+}

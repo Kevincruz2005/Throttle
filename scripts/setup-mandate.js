@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodeAbiParameters, keccak256, maxUint256, parseEventLogs } from 'viem';
 import { TxAction as T } from '@bloxchain/sdk';
-import { mintAccount, registerFunctions, grantRoles, agentCall, requestTimeLock, OWNER_ROLE, AGENT_ROLE, BROADCASTER_ROLE, GCS } from '../relayer/bloxchain.js';
-import { env, principal, relayer, agent, pub, dep, step, log, gateAbi, erc20Abi, fn, encodeParams, opType } from './lib.js';
+import { mintAccount, registerFunctions, grantRoles, agentCall, requestTimeLock, OWNER_ROLE, BROADCASTER_ROLE } from '../relayer/bloxchain.js';
+import { env, principal, relayer, agent, pub, dep, step, log, gateAbi, erc20Abi, fn, encodeParams, opType, agentWiring } from './lib.js';
 
 const BROADCAST = env.BROADCAST_JSON ?? fileURLToPath(new URL('../contracts/broadcast/Deploy.s.sol/11155111/run-latest.json', import.meta.url));
 const SIGN = T.SIGN_META_REQUEST_AND_APPROVE, EXEC = T.EXECUTE_META_REQUEST_AND_APPROVE;
@@ -86,28 +86,14 @@ const mid = BigInt((await step('mandate', async () => {
 })).id);
 
 // 5. AGENT_STEADY's account: register, grants, approvals ------------------------------------------------------------
+const wiring = agentWiring(gate, d.tUSD, d.tWETH);
 await step('agentRegister', async () => {
-  const { hash, gasUsed } = await registerFunctions(principal, relayer, steadyAcct, [
-    reg('swap', [SIGN, EXEC]), reg('swapEscalated', [T.EXECUTE_TIME_DELAY_REQUEST, T.SIGN_META_APPROVE, T.EXECUTE_META_APPROVE]), reg('approve', [SIGN, EXEC]), reg('setConsent', [SIGN, EXEC]),
-  ], [{ selector: F.setConsent.selector, target: gate },
-      { selector: F.swap.selector, target: gate }, { selector: F.swapEscalated.selector, target: gate },
-      { selector: F.approve.selector, target: d.tUSD }, { selector: F.approve.selector, target: d.tWETH }]);
+  const { hash, gasUsed } = await registerFunctions(principal, relayer, steadyAcct, wiring.fns, wiring.allow);
   log('AGENT_STEADY account: register swap/swapEscalated/approve + allowlist gate, tUSD, tWETH', 'RELAYER → account', hash);
   return { tx: hash, gasUsed };
 });
 await step('agentGrant', async () => {
-  const { hash, gasUsed } = await grantRoles(principal, relayer, steadyAcct, { grants: [
-    { role: AGENT_ROLE, selector: F.swap.selector, actions: [SIGN] },
-    { role: AGENT_ROLE, selector: F.swapEscalated.selector, actions: [T.EXECUTE_TIME_DELAY_REQUEST] },
-    { role: AGENT_ROLE, selector: GCS.EXECUTE_WITH_TIMELOCK_SELECTOR, actions: [T.EXECUTE_TIME_DELAY_REQUEST] },
-    { role: OWNER_ROLE, selector: F.approve.selector, actions: [SIGN] },
-    { role: OWNER_ROLE, selector: F.setConsent.selector, actions: [SIGN] }, // NOT the AGENT role
-    { role: BROADCASTER_ROLE, selector: F.setConsent.selector, actions: [EXEC] },
-    { role: OWNER_ROLE, selector: F.swapEscalated.selector, actions: [T.SIGN_META_APPROVE] },
-    { role: BROADCASTER_ROLE, selector: F.swap.selector, actions: [EXEC] },
-    { role: BROADCASTER_ROLE, selector: F.approve.selector, actions: [EXEC] },
-    { role: BROADCASTER_ROLE, selector: F.swapEscalated.selector, actions: [T.EXECUTE_META_APPROVE] },
-  ] });
+  const { hash, gasUsed } = await grantRoles(principal, relayer, steadyAcct, { grants: wiring.grants });
   log('AGENT_STEADY account: grants (AGENT sign swap, request swapEscalated; OWNER approve/escalation; BROADCASTER exec)', 'RELAYER → account', hash);
   return { tx: hash, gasUsed };
 });
