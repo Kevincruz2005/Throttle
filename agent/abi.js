@@ -8,6 +8,7 @@ export const gateAbi = parseAbi([
   'function mandateOf(uint256 id) view returns (Mandate)',
   'function seatOf(uint256 id, address account) view returns (Seat)',
   'function consent(uint256 id, address account) view returns (bool)',
+  'function swapEscalated(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (uint256)',
   'function swap(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (bool, uint256)',
 ]);
 export const erc20Abi = parseAbi(['function balanceOf(address) view returns (uint256)']);
@@ -20,4 +21,9 @@ export const quoterAbi = parseAbi([
   'struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }',
   'struct QuoteExactSingleParams { PoolKey poolKey; bool zeroForOne; uint128 exactAmount; bytes hookData; }',
   'function quoteExactInputSingle(QuoteExactSingleParams params) returns (uint256 amountOut, uint256 gasEstimate)',
+]);
+export const routerHookAbi = parseAbi([
+  'struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }',
+  'function congestion(PoolKey key) view returns (uint24 congestingFee, int24 deviation, uint32 blockTicksUsed, uint32 blockCapTicks)',
+  'function baseFee() view returns (uint24)',
 ]);

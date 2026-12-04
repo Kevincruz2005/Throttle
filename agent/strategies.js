@@ -23,7 +23,8 @@ function maxByImpact(s, zeroForOne, hi, capBps) {
 }
 
 /** Rebalance toward targetBps0 as the gate's credit measures it. minTradeUsd is in tUSD base units (6 dp). */
-export function steady(state, { minTradeUsd }) {
+// unbounded (LANES): size by deviation, balance and impact only; the lane chooser decides fast / held / refused
+export function steady(state, { minTradeUsd, unbounded = false }) {
   const { mandate: m, balances: { b0, b1 } } = state;
   if (state.liquidity === 0n) return null;
   const sqrtP = valuationSqrtP(state);
@@ -33,7 +34,7 @@ export function steady(state, { minTradeUsd }) {
   if (abs < minTradeUsd) return null;
   const zeroForOne = dev > 0n; // too much tUSD: sell it
   const want = zeroForOne ? abs : fromNumeraire(abs, sqrtP);
-  const hi = min(want, toInput(state, zeroForOne, availWindow(state)), zeroForOne ? b0 : b1);
+  const hi = min(want, ...(unbounded ? [] : [toInput(state, zeroForOne, availWindow(state))]), zeroForOne ? b0 : b1);
   const amountIn = maxByImpact(state, zeroForOne, hi, m.maxImpactBps / 2n);
   return amountIn === 0n ? null : { zeroForOne, amountIn };
 }

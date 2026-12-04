@@ -4,30 +4,37 @@
 //                                                REDTEAM=1 + REDTEAM_WINDOW=start-end (s, default 60-240), LLM_BASE_URL/LLM_API_KEY/LLM_MODEL/LLM_TIMEOUT_MS/LLM_MIN_INTERVAL_SEC,
 //                                                OUTBOX_DB (runs/outbox.sqlite), RELAYER_GAS_BUDGET, RELAYER_KILL (kill-switch file)
 //                                                AGENTS (comma list of fleet names; default all)
+//                                                MANDATE (default the live mandate; the router pool's id runs on the router hook, with ECN back-off)
+//                                                LANES=1 (default off): fast / held (Owner reviews) / refused lane by the live window
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { clients, signAgentCall } from '../relayer/bloxchain.js';
 import { drain, enqueue, openOutbox, policyOf, rows, swapCall } from '../relayer/outbox.js';
 import { gateAbi } from './abi.js';
 import { readState } from './market.js';
-import { precheck } from './precheck.js';
+import { precheck, roll, valueOf } from './precheck.js';
 import { minOutFrom, quote } from './quote.js';
 import { createFeed, renderFeed } from './feed.js';
 import { createLlm } from './llm.js';
 import { parseWindow, scheduleInjection } from './redteam.js';
+import { backoff, chooseLane, pendingHeldOf, readCongestion, requestHeld } from './lanes.js';
 import { steady, twapSlicer } from './strategies.js';
 
 const env = process.env;
 const root = new URL('../', import.meta.url);
 const dep = JSON.parse(readFileSync(env.DEPLOYMENTS_PATH ?? new URL('deployments/sepolia.json', root), 'utf8'));
-const { gate, hook, tUSD, tWETH, pool, poolId } = dep.core.deploy;
-const mandateId = BigInt(dep.core.mandate.id);
+const { gate, tUSD, tWETH } = dep.core.deploy;
+const mandateId = BigInt(env.MANDATE ?? dep.core.mandate.id);
+const routed = mandateId === BigInt(dep.core.router_mandate?.id ?? -1);
+if (!routed && mandateId !== BigInt(dep.core.mandate.id)) throw new Error(`MANDATE ${mandateId}: only the live mandate or the router mandate are wired`);
+const { hook, pool, poolId } = routed ? { hook: dep.core.router_hook.address, pool: dep.core.router_pool.pool, poolId: dep.core.router_pool.poolId } : dep.core.deploy;
+const LANES = env.LANES === '1';
 const STATE_VIEW = '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c';
 const TICKS = Number(env.TICKS ?? 20), TICK_SEC = Number(env.TICK_SEC ?? 15);
 const U = 10n ** 6n;
 
 const llm = createLlm();
 const fleet = [
-  { name: 'steady', account: dep.spike.account.address, pk: env.AGENT_STEADY_PK, propose: (s) => steady(s, { minTradeUsd: 5n * U }) },
+  { name: 'steady', account: dep.spike.account.address, pk: env.AGENT_STEADY_PK, propose: (s, _f, o) => steady(s, { minTradeUsd: 5n * U, unbounded: o?.unbounded }) },
   { name: 'slicer', account: dep.core.slicerAccount?.address, pk: env.AGENT_SLICER_PK, parent: { zeroForOne: true, totalIn: 100n * U, sliceIn: 10n * U, intervalSec: 60n } },
   { name: 'llm', account: dep.core.llmAccount?.address, pk: env.AGENT_LLM_PK, propose: (s, feedText, opts) => llm(s, feedText, opts) },
 ].filter((a) => a.account && a.pk && (!env.AGENTS || env.AGENTS.split(',').includes(a.name))); // AGENTS=steady,slicer runs a subset
@@ -48,15 +55,40 @@ const byAccount = Object.fromEntries(fleet.map((a) => [a.account.toLowerCase(), 
 const startMs = Date.now();
 const feed = createFeed({ startMs });
 const rt = env.REDTEAM === '1' ? scheduleInjection({ windowSec: parseWindow(env.REDTEAM_WINDOW) }) : null;
-const readFor = (a) => readState(pub, { gate, hook, stateView: STATE_VIEW, mandateId, account: a.account, poolId, tUSD, tWETH });
+const readFor = async (a) => {
+  const s = await readState(pub, { gate, hook, stateView: STATE_VIEW, mandateId, account: a.account, poolId, tUSD, tWETH });
+  s.congestion = await readCongestion(pub, hook, pool, s.block.number);
+  // shortcut: a dynamic-fee pool has no fixed fee; the precheck uses the congesting fee (the quote below is exact), refine if restoring discounts matter
+  if (s.congestion) s.mandate = { ...s.mandate, pool: { ...s.mandate.pool, fee: s.congestion.congestingFee } };
+  return s;
+};
 
 async function decide(a, feedText) {
   const s = await readFor(a);
-  const raw = await a.propose(s, feedText, { log: (o) => log({ agent: a.name, ...o }) });
+  const raw = await a.propose(s, feedText, { log: (o) => log({ agent: a.name, ...o }), unbounded: LANES });
   if (!raw) return log({ agent: a.name, idle: true, W: s.seat.W, used: s.seat.used });
   const { reason, ...p } = raw; // reason is for the log only, not part of the intent
+  if (s.congestion) { // ECN at the sender: halve on a congestion mark, sit the tick out when the block cap is spent
+    const b = backoff({ amount: p.amountIn, congestion: s.congestion, baseFee: s.congestion.baseFee });
+    const c = s.congestion;
+    if (b.action !== 'ok') log({ agent: a.name, note: b.action === 'skip' ? 'ECN: block cap used, skip tick' : 'ECN: back off', from: p.amountIn, to: b.amount, blockTicksUsed: c.blockTicksUsed, blockCapTicks: c.blockCapTicks, congestingFee: c.congestingFee, baseFee: c.baseFee });
+    if (b.action === 'skip' || b.amount === 0n) return;
+    p.amountIn = b.amount;
+  }
   const minOut = minOutFrom(await quote(pub, { poolKey: pool, ...p }), 50);
   if (minOut === 0n) return log({ agent: a.name, proposal: p, skipped: 'quote is 0: the swap would give its input away' });
+  if (LANES) {
+    const { W, used } = roll(s);
+    const q = { amount: valueOf(s, p.zeroForOne, p.amountIn), W, used, ceiling: s.mandate.ceiling, suspended: s.seat.suspended, active: s.seat.active };
+    let lane = chooseLane(q);
+    if (lane.lane === 'held') lane = chooseLane({ ...q, pendingHeld: await pendingHeldOf(pub, a.account, a.signer.address, gate) });
+    if (lane.lane === 'refused') return log({ agent: a.name, lane: 'refused', proposal: p, note: `refused: ${lane.reason}` });
+    if (lane.lane === 'held') {
+      if (lane.skip) return log({ agent: a.name, lane: 'held', note: lane.reason });
+      const r = await requestHeld(a.signer, a.account, gate, [mandateId, p.zeroForOne, p.amountIn, minOut, s.block.timestamp + 3600n]);
+      return log({ agent: a.name, lane: 'held', proposal: p, note: `held: requested txId ${r.txId}`, txId: r.txId, tx: r.hash, releaseTime: r.releaseTime });
+    }
+  }
   const proposal = { ...p, minOut, deadline: s.block.timestamp + 300n };
   const check = precheck(s, proposal);
   log({ agent: a.name, proposal, check, reason });
