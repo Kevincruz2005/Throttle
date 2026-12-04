@@ -40,17 +40,17 @@ test('tops up to targets, skips funded wallets, is idempotent', { skip: !hasAnvi
   const env = makeEnv();
   const logPath = join(mkdtempSync(join(tmpdir(), 'fund-')), 'tx-log.md');
   await setBalance(env.PRINCIPAL_ADDR, '1');
-  await setBalance(env.RELAYER_ADDR, '0.3'); // already above target
-  await setBalance(env.ATTACKER_ADDR, '0.01'); // partial: needs only the shortfall
+  await setBalance(env.RELAYER_ADDR, '0.03'); // already above target
+  await setBalance(env.ATTACKER_ADDR, '0.002'); // partial: needs only the shortfall
 
   const r = await fund({ env, logPath, expectChainId: 31337, log: () => {} });
-  assert.equal(r.sent.length, 5);
+  assert.equal(r.sent.length, 2);
   assert.ok(!r.sent.some((s) => s.name === 'RELAYER'));
-  assert.equal(r.sent.find((s) => s.name === 'ATTACKER').value, parseEther('0.04'));
+  assert.equal(r.sent.find((s) => s.name === 'ATTACKER').value, parseEther('0.003'));
   for (const [n, eth] of Object.entries(TARGETS)) {
     assert.ok((await pub.getBalance({ address: env[`${n}_ADDR`] })) >= parseEther(eth), n);
   }
-  assert.equal(readFileSync(logPath, 'utf8').split('\n').filter((l) => l.includes('fund wallet')).length, 5);
+  assert.equal(readFileSync(logPath, 'utf8').split('\n').filter((l) => l.includes('fund wallet')).length, 2);
 
   const again = await fund({ env, logPath, expectChainId: 31337, log: () => {} });
   assert.equal(again.sent.length, 0);
@@ -58,10 +58,10 @@ test('tops up to targets, skips funded wallets, is idempotent', { skip: !hasAnvi
 
 test('reports shortfall and sends nothing when Principal is short', { skip: !hasAnvil && 'anvil not on PATH' }, async () => {
   const env = makeEnv();
-  await setBalance(env.PRINCIPAL_ADDR, '0.1');
+  await setBalance(env.PRINCIPAL_ADDR, '0.01');
   const r = await fund({ env, logPath: join(mkdtempSync(join(tmpdir(), 'fund-')), 'x.md'), expectChainId: 31337, log: () => {} });
   assert.equal(r.sent.length, 0);
-  assert.ok(r.shortBy > parseEther('0.2'));
+  assert.ok(r.shortBy > parseEther('0.01'));
   assert.equal(await pub.getBalance({ address: env.RELAYER_ADDR }), 0n);
 });
 

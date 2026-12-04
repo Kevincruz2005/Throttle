@@ -5,9 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createPublicClient, createWalletClient, http, parseEther, formatEther, isAddress, getAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
-export const TARGETS = {
-  RELAYER: '0.2', AGENT_STEADY: '0.02', AGENT_SLICER: '0.02', AGENT_LLM: '0.02', ATTACKER: '0.05', RECOVERY: '0.01',
-};
+// Agents get nothing: they only sign meta-txs and the relayer pays gas (docs/decisions.md).
+export const TARGETS = { RELAYER: '0.02', ATTACKER: '0.005', RECOVERY: '0.001' };
 
 const DEFAULT_LOG = fileURLToPath(new URL('../docs/tx-log.md', import.meta.url));
 
