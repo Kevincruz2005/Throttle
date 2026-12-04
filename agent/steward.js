@@ -65,7 +65,7 @@ export function table({ policy, fleet, agents }, actions) {
   return [head, ...(missing.length ? [`note: policy records missing (${missing.join(', ')}); those checks are skipped. Run scripts/ens-policy.js.`] : []), '', ...lines].join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${globalThis.process?.argv?.[1]}`) { // guarded: the web launcher imports this module in the browser
   const { createPublicClient, http } = await import('viem');
   const { sepolia } = await import('viem/chains');
   const { readFileSync } = await import('node:fs');
