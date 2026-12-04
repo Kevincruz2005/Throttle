@@ -41,19 +41,23 @@ export const intentHash = (i) =>
 export const idemKey = (account, iHash, policyVersion) =>
   keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'bytes32' }, { type: 'bytes32' }], [account, iHash, policyVersion]));
 
-const swapAbi = parseAbi(['function swap(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (bool, uint256)']);
+export const swapAbi = parseAbi(['function swap(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (bool, uint256)']);
 /** The call the agent signs for an intent: gate.swap through its account (operation type registered as SWAP). */
 export const swapCall = (gate, i) => ({
   target: gate, selector: toFunctionSelector(swapAbi[0]), operationType: keccak256(toBytes('SWAP')), gasLimit: 3_000_000n,
   params: `0x${encodeFunctionData({ abi: swapAbi, functionName: 'swap', args: [BigInt(i.mandateId), i.zeroForOne, BigInt(i.amountIn), BigInt(i.minOut), BigInt(i.deadline)] }).slice(10)}`,
 });
 
-/** Persist an intent. A duplicate (same idem key) returns the existing row with fresh = false. */
-export function enqueue(db, intent, policyVersion) {
+/** Policy version: the mandate's configuration (not its live usage), so a config change re-keys every intent. */
+export const policyOf = (m) => keccak256(toBytes(JSON.stringify({ ...m, capacityUsed: undefined }, (_, v) => (typeof v === 'bigint' ? String(v) : v))));
+
+/** Persist an intent. A duplicate (same idem key) returns the existing row with fresh = false.
+ *  `signed`: an externally signed meta-tx (MCP / external agent): the row starts at 'signed', so drain never calls sign() for it. */
+export function enqueue(db, intent, policyVersion, signed) {
   const key = idemKey(intent.account, intentHash(intent), policyVersion);
   const now = Date.now();
   const r = db.prepare(`INSERT OR IGNORE INTO intents (idem_key, mandate_id, account, payload_json, policy_version, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, 'queued', ?, ?)`).run(key, String(intent.mandateId), intent.account, toJson({ intent }), policyVersion, now, now);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(key, String(intent.mandateId), intent.account, toJson(signed ? { intent, signed } : { intent }), policyVersion, signed ? 'signed' : 'queued', now, now);
   return { row: rowBy(db, key), fresh: r.changes === 1 };
 }
 

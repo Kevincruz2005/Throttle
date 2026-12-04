@@ -4,9 +4,8 @@
 //                                                REDTEAM=1 + REDTEAM_WINDOW=start-end (s, default 60-240), LLM_BASE_URL/LLM_API_KEY/LLM_MODEL/LLM_TIMEOUT_MS/LLM_MIN_INTERVAL_SEC,
 //                                                OUTBOX_DB (runs/outbox.sqlite), RELAYER_GAS_BUDGET, RELAYER_KILL (kill-switch file)
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { keccak256, toBytes } from 'viem';
 import { clients, signAgentCall } from '../relayer/bloxchain.js';
-import { drain, enqueue, openOutbox, rows, swapCall } from '../relayer/outbox.js';
+import { drain, enqueue, openOutbox, policyOf, rows, swapCall } from '../relayer/outbox.js';
 import { gateAbi } from './abi.js';
 import { readState } from './market.js';
 import { precheck } from './precheck.js';
@@ -44,9 +43,6 @@ const runLog = new URL(`runs/${new Date().toISOString().replace(/[:.]/g, '-')}.j
 const log = (o) => appendFileSync(runLog, JSON.stringify({ t: Date.now(), ...o }, (_, v) => (typeof v === 'bigint' ? String(v) : v)) + '\n');
 const db = openOutbox(env.OUTBOX_DB ?? new URL('runs/outbox.sqlite', root).pathname);
 const byAccount = Object.fromEntries(fleet.map((a) => [a.account.toLowerCase(), a]));
-
-/** Policy version: the mandate's configuration (not its live usage), so a config change re-keys every intent. */
-const policyOf = (m) => keccak256(toBytes(JSON.stringify({ ...m, capacityUsed: undefined }, (_, v) => (typeof v === 'bigint' ? String(v) : v))));
 
 const startMs = Date.now();
 const feed = createFeed({ startMs });
