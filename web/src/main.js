@@ -11,7 +11,9 @@ const RPC = import.meta.env.VITE_RPC_URL || 'https://ethereum-sepolia-rpc.public
 const pub = makePublicClient(RPC);
 const MARK = { pass: '✓', fail: '✗', warn: '⚠', na: '–' };
 
-$('vname').value = `${cfg.labels[0]}.${cfg.parent}`;
+// ?name=<ens> (the agents' ENS web endpoint) opens the verifier on that name and runs it
+const asked = new URLSearchParams(location.search).get('name');
+$('vname').value = asked || `${cfg.labels[0]}.${cfg.parent}`;
 $('vform').addEventListener('submit', async (e) => {
   e.preventDefault();
   const out = $('vout');
@@ -29,6 +31,8 @@ $('vform').addEventListener('submit', async (e) => {
     const b = el('div'); b.append(el('strong', '', c.label), el('small', '', c.reason)); d.append(m, b); return d;
   }), dl);
 });
+
+if (asked) $('vform').requestSubmit();
 
 startChart(pub, cfg, { canvas: $('wchart'), status: $('cstatus'), seats: $('cseats') });
 
