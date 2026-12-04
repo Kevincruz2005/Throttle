@@ -1,7 +1,7 @@
 // Tops up test wallets from Principal (BUILD.md §14.2).
 // Usage: node --env-file=.env scripts/fund-wallets.js
 import { appendFileSync, existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createPublicClient, createWalletClient, http, parseEther, formatEther, isAddress, getAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
@@ -9,8 +9,10 @@ export const TARGETS = {
   RELAYER: '0.2', AGENT_STEADY: '0.02', AGENT_SLICER: '0.02', AGENT_LLM: '0.02', ATTACKER: '0.05', RECOVERY: '0.01',
 };
 
+const DEFAULT_LOG = fileURLToPath(new URL('../docs/tx-log.md', import.meta.url));
+
 /** @returns {Promise<{sent: {name:string,to:string,value:bigint,hash:string}[], shortBy: bigint}>} */
-export async function fund({ env = process.env, logPath = 'docs/tx-log.md', log = console.log } = {}) {
+export async function fund({ env = process.env, logPath = DEFAULT_LOG, expectChainId = 11155111, log = console.log } = {}) {
   if (!env.SEPOLIA_RPC_URL) throw new Error('SEPOLIA_RPC_URL is not set in .env');
   const account = privateKeyToAccount(env.PRINCIPAL_PK);
   if (account.address !== getAddress(env.PRINCIPAL_ADDR ?? '0x0')) throw new Error('PRINCIPAL_PK does not match PRINCIPAL_ADDR');
@@ -18,6 +20,7 @@ export async function fund({ env = process.env, logPath = 'docs/tx-log.md', log 
   const pub = createPublicClient({ transport });
   const wallet = createWalletClient({ account, transport });
   const chainId = await pub.getChainId();
+  if (chainId !== expectChainId) throw new Error(`RPC is chain ${chainId}, expected ${expectChainId} (Sepolia): refusing to send`);
 
   const plan = [];
   for (const [name, eth] of Object.entries(TARGETS)) {
@@ -43,10 +46,13 @@ export async function fund({ env = process.env, logPath = 'docs/tx-log.md', log 
   const sent = [];
   for (const p of plan) {
     const hash = await wallet.sendTransaction({ to: p.to, value: p.value, chain: null });
-    const rcpt = await pub.waitForTransactionReceipt({ hash });
-    if (rcpt.status !== 'success') throw new Error(`funding ${p.name} failed: ${hash}`);
+    // Log before waiting: if the receipt wait fails, a rerun must not blindly send again.
     const link = chainId === 11155111 ? `[${hash.slice(0, 10)}…](https://sepolia.etherscan.io/tx/${hash})` : `${hash} (chain ${chainId})`;
     appendFileSync(logPath, `| ${new Date().toISOString()} | fund wallet | PRINCIPAL → ${p.name} \`${p.to}\` | ${formatEther(p.value)} ETH | ${link} |\n`);
+    const rcpt = await pub.waitForTransactionReceipt({ hash }).catch((e) => {
+      throw new Error(`no receipt for ${p.name} tx ${hash} (logged): check it on Etherscan before rerunning. ${e.shortMessage ?? e.message}`);
+    });
+    if (rcpt.status !== 'success') throw new Error(`funding ${p.name} reverted: ${hash}`);
     log(`funded ${p.name} ${p.to} +${formatEther(p.value)} ETH: ${hash}`);
     sent.push({ ...p, hash });
   }

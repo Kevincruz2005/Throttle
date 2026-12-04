@@ -43,7 +43,7 @@ test('tops up to targets, skips funded wallets, is idempotent', { skip: !hasAnvi
   await setBalance(env.RELAYER_ADDR, '0.3'); // already above target
   await setBalance(env.ATTACKER_ADDR, '0.01'); // partial: needs only the shortfall
 
-  const r = await fund({ env, logPath, log: () => {} });
+  const r = await fund({ env, logPath, expectChainId: 31337, log: () => {} });
   assert.equal(r.sent.length, 5);
   assert.ok(!r.sent.some((s) => s.name === 'RELAYER'));
   assert.equal(r.sent.find((s) => s.name === 'ATTACKER').value, parseEther('0.04'));
@@ -52,16 +52,23 @@ test('tops up to targets, skips funded wallets, is idempotent', { skip: !hasAnvi
   }
   assert.equal(readFileSync(logPath, 'utf8').split('\n').filter((l) => l.includes('fund wallet')).length, 5);
 
-  const again = await fund({ env, logPath, log: () => {} });
+  const again = await fund({ env, logPath, expectChainId: 31337, log: () => {} });
   assert.equal(again.sent.length, 0);
 });
 
 test('reports shortfall and sends nothing when Principal is short', { skip: !hasAnvil && 'anvil not on PATH' }, async () => {
   const env = makeEnv();
   await setBalance(env.PRINCIPAL_ADDR, '0.1');
-  const r = await fund({ env, logPath: join(mkdtempSync(join(tmpdir(), 'fund-')), 'x.md'), log: () => {} });
+  const r = await fund({ env, logPath: join(mkdtempSync(join(tmpdir(), 'fund-')), 'x.md'), expectChainId: 31337, log: () => {} });
   assert.equal(r.sent.length, 0);
   assert.ok(r.shortBy > parseEther('0.2'));
+  assert.equal(await pub.getBalance({ address: env.RELAYER_ADDR }), 0n);
+});
+
+test('refuses to send on a chain other than the expected one', { skip: !hasAnvil && 'anvil not on PATH' }, async () => {
+  const env = makeEnv();
+  await setBalance(env.PRINCIPAL_ADDR, '1');
+  await assert.rejects(fund({ env, log: () => {} }), /expected 11155111/);
   assert.equal(await pub.getBalance({ address: env.RELAYER_ADDR }), 0n);
 });
 
