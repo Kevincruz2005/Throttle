@@ -12,6 +12,9 @@
     <nav>
       <a href="#verify">Verifier</a>
       <a href="#chart">Live chart</a>
+      <a href="#replay">Replay</a>
+      <a href="#router">Router pool</a>
+      <a href="#policy">ENS policy</a>
       <a href="#owner">Owner console</a>
       <a href="#launcher">Launcher</a>
     </nav>
@@ -33,6 +36,41 @@
       <p class="muted" id="cstatus">Loading gate history…</p>
       <div class="chartbox"><canvas id="wchart"></canvas></div>
       <div id="cseats"></div>
+    </section>
+    <section id="replay">
+      <h2>Replay the gate's history</h2>
+      <p class="muted">No wallet needed: every Filled, Refused, WindowChanged and Suspended event the gate emitted on Sepolia, played back. The window W climbs while an agent behaves and is cut when it faults (the TCP sawtooth); S is the slow-start threshold.</p>
+      <div class="rbar">
+        <label>Mandate <select id="rsel"></select></label>
+        <button id="rplay" type="button">Play</button>
+        <label>Position <input id="rpos" type="range" min="0" max="0" value="0"></label>
+        <span class="muted" id="rpos-t" aria-live="polite"></span>
+      </div>
+      <p class="muted" id="rstatus" role="status">Loading gate history…</p>
+      <h3>Window W and threshold S per agent</h3>
+      <div class="chartbox"><canvas id="rchart" role="img" aria-label="Window W over time per agent, with S and fault markers"></canvas></div>
+      <h3>Share of fleet capacity K</h3>
+      <div class="chartbox short"><canvas id="rshare" role="img" aria-label="Each agent's window as a percentage of fleet capacity K over time"></canvas></div>
+      <h3>Fairness phase plot</h3>
+      <p class="muted" id="rphase-note"></p>
+      <div class="chartbox short"><canvas id="rphase" role="img" aria-label="Window of the first agent against the window of the second agent"></canvas></div>
+      <h3>Events</h3>
+      <p class="muted">Symbols: ● filled, ▲ refused for an agent fault, ◆ refused for a market fault, ✕ suspended, ▮ window changed. Each row links to Etherscan.</p>
+      <ol id="revents" class="evlist"></ol>
+    </section>
+    <section id="router">
+      <h2>Router pool: congestion pricing</h2>
+      <p class="muted">Swaps that push the price away from its average pay more; clean agents restoring it pay half.</p>
+      <div id="rtlive" role="status">Reading the hook…</div>
+      <h3>Latest SwapPriced events</h3>
+      <ol id="rtevents" class="evlist"></ol>
+    </section>
+    <section id="policy">
+      <h2>ENS policy: the steward's decisions</h2>
+      <p class="muted">Edit a record in the ENS app and this table changes. Read live through the ENS Universal Resolver from <span id="pname"></span>.</p>
+      <button id="prefresh" type="button">Refresh from ENS</button>
+      <p class="muted" id="pstatus" role="status"></p>
+      <table id="ptable"><caption class="muted">Decisions of the fleet steward (dry run)</caption></table>
     </section>
     <section id="owner">
       <h2>Owner console</h2>

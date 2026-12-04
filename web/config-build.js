@@ -28,7 +28,8 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
   return {
     chainId: dep.chainId, deployBlock,
     gate: d.gate, hook: d.hook, tokens: { tUSD: d.tUSD, tWETH: d.tWETH }, poolId: d.poolId,
-    mandateId: core.mandate.id, admin: core.admin.address, pool: d.pool,
+    mandateId: core.mandate.id, mandateIds: [core.mandate.id, core.mandate2.id, core.router_mandate.id].map(String),
+    router: { hook: core.router_hook.address, pool: core.router_pool.pool, poolId: core.router_pool.poolId }, admin: core.admin.address, pool: d.pool,
     factory: getOfficialBasicMint(official).factory, factoryGas: String(basicFactorySendGasLimit(official)),
     ens: { registry: dep.ens.ensv2.ETHRegistry, subregistry: core.ensSubregistry.address },
     parent: dep.ens.name, resolver: core.ensResolver.address, universalResolver: dep.ens.ensv2.UniversalResolver,

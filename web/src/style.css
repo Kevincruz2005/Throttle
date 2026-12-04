@@ -24,3 +24,8 @@ button:disabled { opacity:.4; cursor:not-allowed; } [hidden] { display:none; } #
 a.tx { font-family:ui-monospace,monospace; }
 #lsteps { list-style:none; padding:0; } #lsteps li { display:grid; grid-template-columns:1.6rem 1fr; padding:.3rem 0; border-bottom:1px solid var(--line); font-size:.9rem; } #lsteps small { grid-column:2; color:var(--muted); word-break:break-all; }
 #lsteps .done .m { color:var(--ok); } #lsteps .bad .m, #lsteps .bad small { color:var(--bad); }
+.rbar { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin:.8rem 0; } select { padding:.4rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
+.chartbox.short { height:16rem; }
+.evlist { list-style:none; padding:0; max-height:22rem; overflow:auto; font-size:.86rem; } .evlist li { padding:.25rem 0; border-bottom:1px solid var(--line); word-break:break-word; } .evlist .sym { display:inline-block; width:1.4rem; font-weight:700; } .evlist .agent { color:var(--bad); } .evlist .market { color:var(--warn); }
+table { border-collapse:collapse; width:100%; font-size:.88rem; } th, td { text-align:left; padding:.35rem .5rem; border-bottom:1px solid var(--line); word-break:break-word; } caption { text-align:left; padding-bottom:.3rem; }
+.kv { display:flex; gap:1.5rem; flex-wrap:wrap; } .kv div { border:1px solid var(--line); border-radius:6px; padding:.5rem .8rem; } .kv b { display:block; font-size:1.2rem; }

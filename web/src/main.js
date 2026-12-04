@@ -5,6 +5,8 @@ import { verify } from './verify.js';
 import { createWallet } from './wallet.js';
 import { startOwner } from './owner.js';
 import { startLauncher } from './launcher.js';
+import { startReplay } from './replay.js';
+import { startPanels } from './panels.js';
 import { $, el } from './ui.js';
 
 const RPC = import.meta.env.VITE_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
@@ -39,3 +41,6 @@ startChart(pub, cfg, { canvas: $('wchart'), status: $('cstatus'), seats: $('csea
 const wallet = createWallet(pub, cfg);
 startOwner(pub, cfg, wallet);
 startLauncher(pub, cfg, wallet);
+
+startReplay(pub, cfg).catch((e) => { $('rstatus').textContent = `replay failed: ${e.shortMessage ?? e.message}`; });
+startPanels(pub, cfg);
