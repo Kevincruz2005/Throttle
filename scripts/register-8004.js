@@ -8,7 +8,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { getEnsText } from 'viem/actions';
 import { env, principal, pub, dep, step, log } from './lib.js';
 
-const PARENT = 'throttle-kevin';
+const PARENT = dep.ens.name.replace(/\.eth$/, ''); // the parent name lives in deployments/sepolia.json, not in code
 const REG = '0x8004A818BFB912233c491871b3d84c89A494BD9e';
 const URI_BASE = env.AGENT_URI_BASE ?? 'https://raw.githubusercontent.com/Kevincruz2005/Throttle/main/web/public/agents';
 // ERC-7930: version 0001 | chain type 0000 (eip155) | ref len 03 | 0xaa36a7 (11155111) | addr len 14 | registry
@@ -63,9 +63,9 @@ for (const a of agents) {
     log(`ERC-8004 setAgentWallet ${name} → ${a.wallet}`, 'PRINCIPAL → IdentityRegistry', r.hash);
     return { tx: r.hash, gasUsed: r.gasUsed };
   });
-  reg.gasUsed = [reg.gasUsed, link.gasUsed, wallet.gasUsed];
-  total += reg.gasUsed.reduce((s, g) => s + BigInt(g), 0n);
-  console.log(`${a.label}: gas register/setText/setAgentWallet = ${reg.gasUsed.join('/')}`);
+  const gas = [reg.gasUsed, link.gasUsed, wallet.gasUsed]; // never mutate a stored step record
+  total += gas.reduce((s, g) => s + BigInt(g), 0n);
+  console.log(`${a.label}: gas register/setText/setAgentWallet = ${gas.join('/')}`);
 
   // write the agentId into the registration file (idempotent)
   const file = new URL(`../web/public/agents/${a.label}.json`, import.meta.url);

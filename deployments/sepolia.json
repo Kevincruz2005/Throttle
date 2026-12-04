@@ -250,11 +250,7 @@
       "agentId": "11598",
       "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11598]",
       "tx": "0x92f0b6b8c0ffc574968c0530075dc28d9cb77e6ab54d4ac6c314e0c062df7b43",
-      "gasUsed": [
-        "818492",
-        "152093",
-        "52028"
-      ]
+      "gasUsed": "818492"
     },
     "ensip25_steady": {
       "tx": "0xc5ca86154b9554039865f6e0efdf4f9dc5c3804c69c2d9ad517e727684ef4730",
@@ -268,11 +264,7 @@
       "agentId": "11599",
       "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11599]",
       "tx": "0xed1de4c2b405a14a877f400c95d57dbe3e84cc7e29fc4c3e42cbfead9d7e2c9f",
-      "gasUsed": [
-        "720572",
-        "152093",
-        "52028"
-      ]
+      "gasUsed": "720572"
     },
     "ensip25_slicer": {
       "tx": "0x07074aa92ca101b612a1493b761d46843c1859f9f4a64cda523eec48db0a7007",
