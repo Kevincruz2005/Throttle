@@ -2,8 +2,13 @@
 // this machine) simulates it and broadcasts it. Listens on 127.0.0.1 only.
 //   node --env-file=.env relayer/server.js
 // Env: SEPOLIA_RPC_URL, RELAYER_PK, RELAYER_PORT (8787), WEB_ORIGIN (comma list, default http://localhost:5173),
-//      RELAYER_KILL (kill-switch file: exists -> 503), RELAYER_GAS_BUDGET (cumulative gas used by this process), RELAYER_RATE (per IP/min, 10).
+//      RELAYER_KILL (kill-switch file: exists -> 503), RELAYER_GAS_BUDGET (cumulative gas used by this process), RELAYER_RATE (per IP/min, 10),
+//      RELAYER_OUTBOX_DB (outbox for /v1/intent, default runs/relayer-outbox.sqlite; keep it apart from the DB agent/run.js drains).
 //
+// POST /v1/intent { account, meta: <UNSIGNED meta-tx JSON from mcp build_intent>, signature }  (external agent's gate.swap; needs RELAYER_OUTBOX_DB)
+//   Verified (digest recomputed, signature recovers to the signer, signer holds AGENT on the account), persisted in the outbox as 'signed'
+//   (idempotent: the same swap is never stored twice), then drained by this process, the only broadcaster for that DB.
+//   200 { status, duplicate, hash, outcome } | 400/403 rejected before any broadcast | 429 | 503.
 // GET  /v1/health -> { ok, relayer, chainId, killed }
 // POST /v1/meta   { account: "0x..", signed: <meta-tx JSON> }   (Content-Type: application/json, <= 64 KB)
 //   signed = serializeMeta(sdkSignedMetaTx) from relayer/bloxchain.js: { txRecord{ txId, releaseTime, status, params{ requester, target,
@@ -24,9 +29,12 @@
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { decodeErrorResult, encodeFunctionData, keccak256, parseAbi, parseEventLogs, toFunctionSelector } from 'viem';
+import { decodeErrorResult, encodeFunctionData, getAddress, keccak256, parseAbi, parseEventLogs, toFunctionSelector } from 'viem';
 import { GuardController, RuntimeRBAC, explainError, txIdFromReceipt, txStatusName, GUARD_CONTROLLER_FUNCTION_SELECTORS as GCSEL, RUNTIME_RBAC_FUNCTION_SELECTORS as RRS } from '@bloxchain/sdk';
-import { BROADCASTER_ROLE, GCS, SEND_GAS, clients, parseMeta, requestAndApproveData } from './bloxchain.js';
+import { AGENT_ROLE, BROADCASTER_ROLE, GCS, SEND_GAS, clients, parseMeta, requestAndApproveData } from './bloxchain.js';
+import { drain, enqueue, openOutbox, policyOf } from './outbox.js';
+import { verifySignedSwap } from './intent.js';
+import { gateAbi } from './wiring.js';
 
 const MAX_BODY = 64 * 1024;
 const swapSelector = toFunctionSelector('swap(uint256,bool,uint128,uint128,uint64)');
@@ -42,7 +50,7 @@ const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? '');
 
 /**
  * @param {{ relayer: {publicClient, walletClient, address}, chainId: number, gate: string, accounts: string[], codeHash?: string (keccak of the deployment accounts' runtime code; unlisted accounts must match it),
- *   origins?: string[], killed?: () => boolean, gasBudget?: bigint, rateLimit?: number }} o
+ *   db?: DatabaseSync (outbox for /v1/intent), origins?: string[], killed?: () => boolean, gasBudget?: bigint, rateLimit?: number }} o
  */
 export function createRelayerServer(o) {
   const { relayer, gate, origins = ['http://localhost:5173'], killed = () => false, gasBudget = 2n ** 64n, rateLimit = 10 } = o;
@@ -114,6 +122,29 @@ export function createRelayerServer(o) {
     }));
   }
 
+  async function intent(body) {
+    if (!o.db) throw fail(404, 'intent endpoint disabled');
+    if (!isAddr(body.account) || typeof body.meta !== 'object' || !body.meta || typeof body.signature !== 'string') throw fail(400, 'body must be { account, meta, signature }');
+    const account = getAddress(body.account); // one spelling per account: the outbox runs one lane per account string
+    let meta;
+    try { meta = parseMeta(body.meta); } catch (e) { throw fail(400, e.message); }
+    await authorizeAccount(account);
+    let v;
+    try { v = await verifySignedSwap(pub, { gate, account, meta, signature: body.signature }); } catch (e) { throw fail(403, e.message); }
+    const agent = await pub.readContract({ address: account, abi: abiOf(account), functionName: 'hasRole', args: [AGENT_ROLE, v.signer], account: relayer.address }).catch(() => false);
+    if (!agent) throw fail(403, 'signer does not hold AGENT on the account');
+    const m = await pub.readContract({ address: gate, abi: gateAbi, functionName: 'mandateOf', args: [BigInt(v.swap.mandateId)] });
+    const { row, fresh } = enqueue(o.db, { ...v.swap, account }, policyOf(m), { ...meta, signature: body.signature });
+    return (lock = lock.catch(() => {}).then(async () => { // one drain at a time: one broadcaster, relayer nonce + budget accounting
+      if (killed()) throw fail(503, 'killed');
+      if (gasUsed >= gasBudget) throw fail(503, 'gas budget spent');
+      const r = await drain(o.db, { relayer, sign: () => { throw new Error('external intents arrive signed'); }, gasBudget: gasBudget - gasUsed, killed });
+      gasUsed += r.gasUsed;
+      const done = r.rows.find((x) => x.id === row.id);
+      return { status: done.status, duplicate: !fresh, hash: done.tx_hash, outcome: done.payload.outcome ?? null };
+    }));
+  }
+
   return createServer(async (req, res) => {
     const origin = req.headers.origin;
     const cors = origin && origins.includes(origin) ? { 'access-control-allow-origin': origin, vary: 'Origin', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' } : {};
@@ -122,7 +153,7 @@ export function createRelayerServer(o) {
       if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
       const path = new URL(req.url, 'http://x').pathname;
       if (req.method === 'GET' && path === '/v1/health') return reply(res, 200, { ok: true, relayer: relayer.address, chainId: o.chainId, killed: killed() }, cors);
-      if (req.method !== 'POST' || path !== '/v1/meta') throw fail(404, 'not found');
+      if (req.method !== 'POST' || !['/v1/meta', '/v1/intent'].includes(path)) throw fail(404, 'not found');
       if (killed()) throw fail(503, 'killed');
       const now = Date.now(), ip = req.socket.remoteAddress, recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
       hits.set(ip, [...recent, now]);
@@ -133,7 +164,7 @@ export function createRelayerServer(o) {
       if (size > MAX_BODY) throw fail(413, 'body too large');
       let body;
       try { body = JSON.parse(raw); } catch { throw fail(400, 'invalid JSON'); }
-      reply(res, 200, await meta(body), cors);
+      reply(res, 200, await (path === '/v1/intent' ? intent(body) : meta(body)), cors);
     } catch (e) {
       if (!e.status) console.error('relayer error:', String(e.message).replace(/https?:\/\/[^ )]+/g, '<url>'));
       reply(res, e.status ?? 500, { error: e.status ? e.message : 'internal error', ...e.extra }, cors);
@@ -147,8 +178,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dep = JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8'));
   const relayer = clients(env.SEPOLIA_RPC_URL, env.RELAYER_PK);
   const chainId = await relayer.publicClient.getChainId();
+  const { mkdirSync } = await import('node:fs');
+  const dbPath = env.RELAYER_OUTBOX_DB ?? new URL('../runs/relayer-outbox.sqlite', import.meta.url).pathname;
+  mkdirSync(new URL('.', pathToFileURL(dbPath)), { recursive: true });
   const server = createRelayerServer({
-    relayer, chainId, gate: dep.core.deploy.gate, codeHash: keccak256(await relayer.publicClient.getCode({ address: dep.core.admin.address })),
+    relayer, chainId, db: openOutbox(dbPath), gate: dep.core.deploy.gate, codeHash: keccak256(await relayer.publicClient.getCode({ address: dep.core.admin.address })),
     accounts: [dep.core.admin.address, dep.spike.account.address, dep.core.slicerAccount.address, dep.core.llmAccount.address],
     origins: (env.WEB_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
     killed: () => Boolean(env.RELAYER_KILL && existsSync(env.RELAYER_KILL)),
