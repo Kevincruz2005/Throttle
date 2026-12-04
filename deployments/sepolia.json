@@ -347,6 +347,25 @@
     "webEndpoint_llm": {
       "tx": "0xbd4db4de5d27205f7d02fdb513617d63a8c2d2490ccb0c34d583375144a3c7c7",
       "gasUsed": "371755"
+    },
+    "mandate2": {
+      "id": "2",
+      "tx": "0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7",
+      "gasUsed": "3890311"
+    },
+    "mandate2AcceptFrom": {
+      "tx": "0xd63475b746ed571287e55b454d3e205d990aef3659417bacbc28ae5270920860",
+      "gasUsed": "1852476"
+    },
+    "mandate2Consent_steady": {
+      "tx": "0x66c4562d8b204a1e87b8c146e66725d4427c8d7092d7f5f976d7b85decc8404f",
+      "gasUsed": "1517818"
+    },
+    "mandate2Enroll_steady": {
+      "tx": "0x4f1c752176da7dab701eada22f236327a6a1afca9c747fc033fd7af3ec15513e",
+      "gasUsed": "2098431",
+      "W": "50000000",
+      "S": "84609762"
     }
   },
   "ens": {
