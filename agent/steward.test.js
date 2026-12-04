@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canHire, decide, readFleet, table } from './steward.js';
+import { canHire, decide, execute, readFleet, table } from './steward.js';
 
 const P = { maxAgentFaults: '8', hireMinWindow: '50000000', hireIfSuspended: 'false', maxFleet: '4' };
 const rec = (status, window, agentFaults) => ({ status, window, agentFaults });
@@ -44,4 +44,18 @@ test('missing policy and fleet degrade gracefully', async () => {
 test('fleet full refuses new hires', () => {
   const agents = ['a', 'b'].map((n) => ({ name: n, records: rec('active', '99000000', '0') }));
   assert.equal(decide({ maxFleet: '2' }, agents).at(-1).kind, 'refuse');
+});
+
+test('execute: only prunes are written, in order; hires are printed, not sent', async () => {
+  const actions = [
+    { kind: 'keep', name: 'steady.t.eth' }, { kind: 'prune', name: 'llm.t.eth', reason: 'suspended' },
+    { kind: 'refuse', name: 'x.t.eth' }, { kind: 'prune', name: 'slicer.t.eth', reason: 'agentFaults 9 > 8' },
+    { kind: 'hire', name: '(open slots)', reason: '2 free of maxFleet 4' },
+  ];
+  const sent = [], lines = [];
+  const done = await execute(actions, async (label) => { sent.push(label); return { hash: `0x${sent.length}`, gasUsed: 1n }; }, (l) => lines.push(l));
+  assert.deepEqual(sent, ['llm', 'slicer']);
+  assert.deepEqual(done.map((d) => [d.label, d.hash]), [['llm', '0x1'], ['slicer', '0x2']]);
+  assert.ok(lines.some((l) => /hire \(advisory/.test(l)));
+  assert.deepEqual(await execute([{ kind: 'keep', name: 'a.t.eth' }], async () => assert.fail('no write expected'), () => {}), []);
 });
