@@ -653,6 +653,47 @@
         "used": 0,
         "cap": 100
       }
+    },
+    "ensReg_registry": {
+      "address": "0xc4dA353A6cD0E4B97CF7928a996a69bF0eBfaa6c",
+      "previous": "0x210cDbdE79169F68e2AC07b21128611c6517C118",
+      "impl": "0x0822d199699f0a9d378617817a1439663234a126",
+      "steward": "0xc25FF124214FdD62B9EafC926c49f213B1B95eFf",
+      "tx": "0xcecdc8649a3b27bcb607812392f238b5064e5a2f61b19f8cdaf9c1b17568e5a0",
+      "gasUsed": "1017435"
+    },
+    "ensReg_register_mandate-1": {
+      "tx": "0x6b7ce0c120e8e79a68be70d40ea328446edab5ac3316d8e21929a2e3e5f7e098",
+      "gasUsed": "495172"
+    },
+    "ensReg_register_steady": {
+      "tx": "0x0060b0decfa643ddd26506986b27ed48604ab1857ea58cb5717aceef5a1e8fa4",
+      "gasUsed": "495136"
+    },
+    "ensReg_register_slicer": {
+      "tx": "0x0cb7da6dc7c8c8efdae06a4b4d8f290f411bec4df91597d2d01e295291282fe7",
+      "gasUsed": "495136"
+    },
+    "ensReg_register_llm": {
+      "tx": "0x3d8ece9797bcb748855f7c0acad4282f4f5f134a2a6490bd00605c2a4889840d",
+      "gasUsed": "495100"
+    },
+    "ensReg_setSubregistry": {
+      "tx": "0x29c5b887921381983585dc7f8f3a2daf52e0c765a3460e0e5cb899532017142c",
+      "gasUsed": "41632"
+    },
+    "stewardFund": {
+      "tx": "0xe283292f19fba0ae4c0cd98f15eca47b403b47f28c94a1c439c3296f57eb6316",
+      "to": "0xc25FF124214FdD62B9EafC926c49f213B1B95eFf",
+      "value": "3000000000000000"
+    },
+    "stewardPrune_llm": {
+      "tx": "0x9265771600e5605794babe8e87026e74f1b51d842ad2b8f1f098135911a2e6a9",
+      "label": "llm",
+      "reason": "suspended",
+      "policyKey": "throttle.policy.hireIfSuspended",
+      "steward": "0xc25FF124214FdD62B9EafC926c49f213B1B95eFf",
+      "gasUsed": "163364"
     }
   },
   "ens": {
