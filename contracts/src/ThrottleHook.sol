@@ -17,6 +17,7 @@ contract ThrottleHook is BaseHook {
     using StateLibrary for IPoolManager;
 
     uint8 internal constant N = 8;
+    uint32 public constant MIN_INTERVAL = 60;
     // keccak256("throttle.hook.prePrice")
     bytes32 internal constant PRE_PRICE_SLOT = 0x24ec56c40ca0d0b62e1d3512004df71f28b4afe7e2dd41e49190caf4cb223768;
 
@@ -69,7 +70,8 @@ contract ThrottleHook is BaseHook {
         (uint160 sqrtP, int24 spot,,) = poolManager.getSlot0(id);
 
         Meta memory m = meta[id];
-        if (block.number != m.lastBlock) {
+        // rate-limited writes: dust swaps in consecutive blocks cannot rewrite the ring
+        if (m.count == 0 || block.timestamp >= obs[id][(m.idx + N - 1) % N].timestamp + MIN_INTERVAL) {
             obs[id][m.idx] = Obs(uint32(block.timestamp), spot);
             meta[id] = Meta((m.idx + 1) % N, m.count < N ? m.count + 1 : N, uint64(block.number));
         }

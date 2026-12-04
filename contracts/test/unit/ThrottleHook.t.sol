@@ -24,6 +24,7 @@ contract ThrottleHookTest is Test, Deployers {
     ThrottleHook hook;
     PoolSwapTest gateRouter; // the "gate" sender
     PoolId id;
+    uint256 constant MIN = 60; // hook MIN_INTERVAL
 
     PoolSwapTest.TestSettings settings = PoolSwapTest.TestSettings(false, false);
 
@@ -114,13 +115,15 @@ contract ThrottleHookTest is Test, Deployers {
         }
     }
 
-    function test_outsideSwapRecordsOncePerBlockAndRingWraps() public {
+    function test_outsideSwapRecordsOncePerIntervalAndRingWraps() public {
         _outside(true, -1000);
         _outside(false, -1000); // same block: no second record
-        (, uint8 count,) = hook.meta(id);
-        assertEq(count, 1);
+        _next(MIN - 1);
+        _outside(true, -1000); // 59 s later: still rate-limited
+        (, uint8 c0,) = hook.meta(id);
+        assertEq(c0, 1);
         for (uint256 i; i < 9; ++i) {
-            _next(10);
+            _next(MIN);
             _outside(i % 2 == 0, -1000);
         }
         (uint8 idx, uint8 c, uint64 last) = hook.meta(id);
@@ -130,7 +133,7 @@ contract ThrottleHookTest is Test, Deployers {
         (uint32 newest,) = hook.obs(id, 1); // record 10 overwrote slot 1
         (uint32 oldest,) = hook.obs(id, 2); // oldest survivor is record 3
         assertEq(newest, block.timestamp);
-        assertEq(oldest, block.timestamp - 70);
+        assertEq(oldest, block.timestamp - 7 * MIN);
     }
 
     function test_twapStaleEmitsAndSwapProceeds() public {
@@ -185,16 +188,16 @@ contract ThrottleHookTest is Test, Deployers {
         _outside(true, -5e16); // records tick 0 at t=1000
         (, int24 x1,,) = manager.getSlot0(id);
         assertLt(x1, -100);
-        _next(30);
+        _next(60);
         _outside(false, -1000); // records x1 (pre-swap tick) at t=1030
         (, int24 spot,,) = manager.getSlot0(id);
-        vm.warp(1040);
+        vm.warp(1070);
         (int24 twap, bool ok) = hook.twapTick(id);
         assertTrue(ok);
-        // backward: x1 held 1000..1030, live spot held 1030..1040
-        int256 sum = int256(x1) * 30 + int256(spot) * 10;
-        int256 e = sum / 40;
-        if (sum % 40 != 0 && sum < 0) --e;
+        // backward: x1 held 1000..1060, live spot held 1060..1070
+        int256 sum = int256(x1) * 60 + int256(spot) * 10;
+        int256 e = sum / 70;
+        if (sum % 70 != 0 && sum < 0) --e;
         assertEq(twap, int24(e));
     }
 
@@ -205,5 +208,19 @@ contract ThrottleHookTest is Test, Deployers {
         _expectWrapped(IHooks.beforeSwap.selector, ThrottleHook.SpotDeviatesFromTwap.selector, true, -1000, 1000, 100);
         _next(100_000); // live-spot term dominates the window
         _gate(true, -1000, 1000, 100);
+    }
+
+    function test_twapCompressionByDustSwapsFails() public {
+        for (uint256 i; i < 8; ++i) {
+            _outside(i % 2 == 0, -1000);
+            _next(3600);
+        }
+        _outside(true, -5e16); // big push
+        for (uint256 i; i < 8; ++i) {
+            _next(12); // eight more blocks of dust swaps, 96 s in total
+            _outside(true, -1000);
+        }
+        _next(12);
+        _expectWrapped(IHooks.beforeSwap.selector, ThrottleHook.SpotDeviatesFromTwap.selector, true, -1000, 1000, 100);
     }
 }
