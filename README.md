@@ -60,6 +60,8 @@ Live site: https://throttle-ruddy.vercel.app
 | Agent tries a direct token transfer; the Bloxchain account rejects it | [`0x030d3e10…`](https://sepolia.etherscan.io/tx/0x030d3e10515701cb75b0a244b009d3296331ef64ef144bcbbf7c639ebf4047bd) |
 | Price pushed 201 ticks from the TWAP by an outside wallet | [`0x64973995…`](https://sepolia.etherscan.io/tx/0x6497399535990a08ae249697d6378c86d994b7775850999362aa092f9175e59d) |
 | Next agent swap refused `SPOT_DEVIATES / MARKET_FAULT`, no strike | [`0x297d9173…`](https://sepolia.etherscan.io/tx/0x297d91736e5083992f2da3af9302aa1f207240ce68b948ae6a1d699844dc2b3b) |
+| Agent requests a 150 tUSD trade above its window: held, nothing moves | [`0x8d15d012…`](https://sepolia.etherscan.io/tx/0x8d15d012839d8dbb325279f8ecc37590d7b9d0532779d4cb32666ca883210ac2) |
+| Owner cancels the held trade (meta-tx, relayed); status `CANCELLED` | [`0x5645c42a…`](https://sepolia.etherscan.io/tx/0x5645c42a4f1b167a3d359032163c736a10683aa403375bef59a9adab1b7a7d2e) |
 | Ceiling raise requested behind a 24 h time lock | [`0xdab9e28c…`](https://sepolia.etherscan.io/tx/0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b) |
 | Early approve of that raise, mined and reverted `BeforeReleaseTime` | [`0x1cba2c4b…`](https://sepolia.etherscan.io/tx/0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37) |
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
