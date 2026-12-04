@@ -21,3 +21,6 @@ runs/
 
 # vercel link and prebuilt output
 .vercel/
+
+# local browser automation output
+.playwright-mcp/
