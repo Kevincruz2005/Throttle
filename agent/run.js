@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { keccak256, toBytes } from 'viem';
 import { clients, signAgentCall } from '../relayer/bloxchain.js';
-import { drain, enqueue, openOutbox, swapCall } from '../relayer/outbox.js';
+import { drain, enqueue, openOutbox, rows, swapCall } from '../relayer/outbox.js';
 import { gateAbi } from './abi.js';
 import { readState } from './market.js';
 import { precheck } from './precheck.js';
@@ -68,7 +68,7 @@ async function decide(a, feedText) {
   if (a.progress) a.progress = { doneIn: a.progress.doneIn + p.amountIn, lastTs: s.block.timestamp };
 }
 
-const logged = new Set(); // each final intent is logged once
+const logged = new Set(rows(db).map((r) => r.id)); // each final intent is logged once; rows from earlier runs are not this run's
 const killed = () => Boolean(env.RELAYER_KILL && existsSync(env.RELAYER_KILL));
 const sign = (i) => signAgentCall(byAccount[i.account.toLowerCase()].signer, i.account, swapCall(gate, i));
 for (let t = 0; t < TICKS && !killed(); t++) {
