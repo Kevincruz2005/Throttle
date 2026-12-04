@@ -671,21 +671,34 @@
       "gasUsed": "163364"
     },
     "ensPolicy_maxAgentFaults": {
-      "unchanged": "8"
+      "value": "8",
+      "tx": "0x8d20069d032e88fd8572b5e917de227d0b2231d9ebc79218cc006b0bf3e2d2cb",
+      "gasUsed": "150610"
     },
     "ensPolicy_hireMinWindow": {
-      "unchanged": "50000000"
+      "value": "50000000",
+      "tx": "0xe6661315c39ff67f53457009a4d38bf74b6be3a56ca10cca76c1918b6dc260d4",
+      "gasUsed": "150682"
     },
     "ensPolicy_hireIfSuspended": {
-      "unchanged": "false"
+      "value": "false",
+      "tx": "0x42262ba9c50a5868a0a90f9449cb552a210d92371375cb3e999838591538c0b7",
+      "gasUsed": "150670"
     },
     "ensPolicy_maxFleet": {
-      "unchanged": "4"
+      "value": "4",
+      "tx": "0xe6934838f88169f205e8665242997ba84e7e83c7966a3a466392278cd7bed507",
+      "gasUsed": "150538"
     },
     "ensPolicy_fleet": {
       "value": "steady,slicer",
       "tx": "0x9d58b2e6240aa04addfed23a939c4eaa1003a959e1b711cc06fbab07324afdbd",
-      "gasUsed": "52642"
+      "gasUsed": "52642",
+      "previous": {
+        "value": "steady,slicer,llm",
+        "tx": "0xd10862bb6d1cdf26d4de0461a60b662b11a6cedaaa1a0c4b00ce956bc956f022",
+        "gasUsed": "150610"
+      }
     }
   },
   "ens": {
