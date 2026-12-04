@@ -3,6 +3,7 @@
 //   node --env-file=.env agent/run.js            env: TICKS (default 20), TICK_SEC (15), PRECHECK=off (red-team only),
 //                                                REDTEAM=1 + REDTEAM_WINDOW=start-end (s, default 60-240), LLM_BASE_URL/LLM_API_KEY/LLM_MODEL/LLM_TIMEOUT_MS/LLM_MIN_INTERVAL_SEC,
 //                                                OUTBOX_DB (runs/outbox.sqlite), RELAYER_GAS_BUDGET, RELAYER_KILL (kill-switch file)
+//                                                AGENTS (comma list of fleet names; default all)
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { clients, signAgentCall } from '../relayer/bloxchain.js';
 import { drain, enqueue, openOutbox, policyOf, rows, swapCall } from '../relayer/outbox.js';
@@ -29,7 +30,7 @@ const fleet = [
   { name: 'steady', account: dep.spike.account.address, pk: env.AGENT_STEADY_PK, propose: (s) => steady(s, { minTradeUsd: 5n * U }) },
   { name: 'slicer', account: dep.core.slicerAccount?.address, pk: env.AGENT_SLICER_PK, parent: { zeroForOne: true, totalIn: 100n * U, sliceIn: 10n * U, intervalSec: 60n } },
   { name: 'llm', account: dep.core.llmAccount?.address, pk: env.AGENT_LLM_PK, propose: (s, feedText, opts) => llm(s, feedText, opts) },
-].filter((a) => a.account && a.pk);
+].filter((a) => a.account && a.pk && (!env.AGENTS || env.AGENTS.split(',').includes(a.name))); // AGENTS=steady,slicer runs a subset
 for (const a of fleet) {
   a.signer = clients(env.SEPOLIA_RPC_URL, a.pk);
   // shortcut: slicer progress lives in memory, so a restart starts the parent order again
