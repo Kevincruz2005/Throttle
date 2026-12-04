@@ -21,4 +21,5 @@ if grep -q '"deploy"' "$DEPLOYMENTS_PATH"; then echo "skip forge deploy (recorde
 fi
 node scripts/setup-mandate.js 2>&1 | scrub | tail -${TAIL:-40}
 node scripts/live-checks.js 2>&1 | scrub | tail -20
+node scripts/enroll-fleet.js 2>&1 | scrub | tail -20
 node scripts/fork-timelock-check.js 2>&1 | scrub | tail -10
