@@ -1,0 +1,14 @@
+# secrets (BUILD.md §0 rule 3): only .env.example is tracked
+.env
+.env.*
+!.env.example
+
+node_modules/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+web/dist/
+runs/
+*.sqlite
+*.sqlite-*
+.DS_Store
