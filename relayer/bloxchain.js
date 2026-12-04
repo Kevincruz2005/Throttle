@@ -7,7 +7,7 @@ import {
   BasicFactory, GuardController, RuntimeRBAC, MetaTransactionSigner, MetaTransactionBuilder,
   TxAction, createBitmapFromActions, resolveOfficialNetwork, getOfficialBasicMint, basicFactorySendGasLimit,
   GuardConfigActionType, RoleConfigActionType, encodeRegisterFunction, encodeAddTargetToWhitelist,
-  encodeCreateRole, encodeAddWallet, encodeAddFunctionToRole, guardConfigBatchExecutionParams,
+  encodeCreateRole, encodeAddWallet, encodeRemoveFunctionFromRole, encodeUnregisterFunction, encodeAddFunctionToRole, guardConfigBatchExecutionParams,
   roleConfigBatchExecutionParams, txIdFromReceipt, GUARD_CONTROLLER_FUNCTION_SELECTORS as GCS, GUARD_CONTROLLER_OPERATION_TYPES,
   RUNTIME_RBAC_FUNCTION_SELECTORS as RRS, RUNTIME_RBAC_OPERATION_TYPES, waitForTransactionAndAssertInner,
 } from '@bloxchain/sdk';
@@ -131,6 +131,21 @@ export const grantAgent = (owner, relayer, account, agent) =>
     ],
   });
 
+/**
+ * Fork/proposed wiring: let the Owner cancel a function's pending time-lock txs (SIGN_META_CANCEL) and the BROADCASTER relay it (EXECUTE_META_CANCEL).
+ * The schema's action set is fixed at registration, so this removes the grants, re-registers the function with cancel added, and re-grants.
+ * `f` = { selector, sig, op } of an already-wired function that the AGENT requests by time lock and the Owner approves by meta-tx.
+ */
+export async function enableMetaCancel(owner, relayer, account, f) {
+  const c = owner.publicClient, A = { REQ: TxAction.EXECUTE_TIME_DELAY_REQUEST, SA: TxAction.SIGN_META_APPROVE, EA: TxAction.EXECUTE_META_APPROVE, SC: TxAction.SIGN_META_CANCEL, EC: TxAction.EXECUTE_META_CANCEL };
+  await ownerBatch(owner, relayer, account, 'role', [AGENT_ROLE, OWNER_ROLE, BROADCASTER_ROLE].map((r) => ({ actionType: RoleConfigActionType.REMOVE_FUNCTION_FROM_ROLE, data: encodeRemoveFunctionFromRole(c, account, r, f.selector) })));
+  await ownerBatch(owner, relayer, account, 'guard', [{ actionType: GuardConfigActionType.UNREGISTER_FUNCTION, data: encodeUnregisterFunction(c, account, f.selector, true) }]);
+  await registerFunctions(owner, relayer, account, [{ sig: f.sig, op: f.op, actions: Object.values(A) }], []);
+  await grantRoles(owner, relayer, account, { grants: [
+    { role: AGENT_ROLE, selector: f.selector, actions: [A.REQ] }, { role: OWNER_ROLE, selector: f.selector, actions: [A.SA, A.SC] }, { role: BROADCASTER_ROLE, selector: f.selector, actions: [A.EA, A.EC] },
+  ] });
+}
+
 /** Time-delay path, called directly by `from` (wallet with EXECUTE_TIME_DELAY_REQUEST). Returns { hash, txId, releaseTime }. */
 export async function requestTimeLock(from, account, { target, selector, params = '0x', operationType, gasLimit = 500000n }) {
   const g = new GuardController(from.publicClient, from.walletClient, account, from.chain);
@@ -162,6 +177,23 @@ export async function signMetaApprove(signer, account, txId) {
 export async function broadcastMetaApprove(relayer, account, signed) {
   const g = new GuardController(relayer.publicClient, relayer.walletClient, account, relayer.chain);
   const { hash } = await g.approveTimeLockExecutionWithMetaTx(signed, { from: relayer.address, gas: SEND_GAS });
+  const receipt = await relayer.publicClient.waitForTransactionReceipt({ hash });
+  return { hash, gasUsed: receipt.gasUsed, receipt };
+}
+
+/** Signer signs a SIGN_META_CANCEL meta-tx for the existing pending `txId` (handler: cancelTimeLockExecutionWithMetaTx). */
+export async function signMetaCancel(signer, account, txId) {
+  const { publicClient, chain } = signer;
+  const deadline = (await publicClient.getBlock()).timestamp + 3600n; // ABSOLUTE ts, as signMeta
+  const params = MetaTransactionBuilder.createMetaTxParams(account, GCS.CANCEL_TIMELOCK_EXECUTION_META_SELECTOR, TxAction.SIGN_META_CANCEL, deadline, 0n, signer.address, BigInt(chain.id));
+  const s = new MetaTransactionSigner(publicClient, signer.walletClient, account, chain);
+  return s.signMetaTransactionWithWallet(await s.createUnsignedMetaTransactionForExisting(txId, params));
+}
+
+/** Broadcaster submits the signed meta-cancel. Reverts if the account refuses (no inner call runs, so no FAILED record). */
+export async function broadcastMetaCancel(relayer, account, signed) {
+  const g = new GuardController(relayer.publicClient, relayer.walletClient, account, relayer.chain);
+  const { hash } = await g.cancelTimeLockExecutionWithMetaTx(signed, { from: relayer.address, gas: SEND_GAS });
   const receipt = await relayer.publicClient.waitForTransactionReceipt({ hash });
   return { hash, gasUsed: receipt.gasUsed, receipt };
 }

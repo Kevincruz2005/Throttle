@@ -7,7 +7,8 @@ import { createServer } from 'node:net';
 import { keccak256, parseAbi, parseEventLogs, toHex } from 'viem';
 import { txStatusName } from '@bloxchain/sdk';
 import { createRelayerServer } from './server.js';
-import { clients, opType, requestTimeLock, serializeMeta, signAgentCall, signMetaApprove } from './bloxchain.js';
+import { agentWiring } from './wiring.js';
+import { clients, enableMetaCancel, opType, signMetaCancel, requestTimeLock, serializeMeta, signAgentCall, signMetaApprove } from './bloxchain.js';
 
 const env = process.env;
 const dep = JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8'));
@@ -15,7 +16,7 @@ const { gate } = dep.core.deploy, admin = dep.core.admin.address, llm = dep.core
 const abi = parseAbi([
   'struct Seat { bool active; bool suspended; uint128 W; uint128 S; uint128 used; uint64 epochStart; uint128 credited; uint32 qualityAcc; uint16 qualityN; uint8 strikes; uint64 lastBlock; uint128 maxW; uint32 fills; uint32 agentFaults; uint32 marketFaults; uint128 minDev; }',
   'function seatOf(uint256, address) view returns (Seat)', 'function swapEscalated(uint256, bool, uint128, uint128, uint64) returns (uint256)',
-  'event Escalated(uint256 indexed mandateId, address indexed account, uint256 amountIn, uint256 amountOut)', 'function reinstate(uint256, address)', 'function pause(uint256, address)',
+  'event Escalated(uint256 indexed mandateId, address indexed account, uint256 amountIn, uint256 amountOut)', 'function reinstate(uint256, address)', 'function setCeiling(uint256, uint128)', 'function pause(uint256, address)',
   'function swap(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (bool, uint256)',
 ]);
 const skip = !env.SEPOLIA_RPC_URL ? 'SEPOLIA_RPC_URL unset' : spawnSync('anvil', ['--version']).error ? 'anvil not installed' : false;
@@ -28,7 +29,7 @@ test('owner console relayer: Owner-signed reinstate/pause broadcast; agent-signe
   try {
     const owner = clients(url, env.PRINCIPAL_PK), agent = clients(url, env.AGENT_LLM_PK), relayer = clients(url, env.RELAYER_PK), pub = owner.publicClient;
     for (let i = 0; ; i++) { try { await pub.getChainId(); break; } catch { if (i > 150) throw new Error('anvil did not start'); await new Promise((r) => setTimeout(r, 200)); } }
-    await pub.request({ method: 'anvil_setBalance', params: [relayer.address, toHex(10n ** 20n)] });
+    for (const a of [relayer.address, owner.address]) await pub.request({ method: 'anvil_setBalance', params: [a, toHex(10n ** 20n)] });
     const codeHash = keccak256(await pub.getCode({ address: admin }));
     server = createRelayerServer({ relayer, codeHash, chainId: 11155111, gate, accounts: [admin, dep.spike.account.address, dep.core.slicerAccount.address, llm], origins: ['http://localhost:5173'], rateLimit: 100 });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -90,7 +91,8 @@ test('owner console relayer: Owner-signed reinstate/pause broadcast; agent-signe
       const params = `0x${encode('swapEscalated', [mid, true, seat.W * 2n, 1n, deadline])}`;
       return requestTimeLock(st, steady, { target: gate, selector: toSel('swapEscalated'), params, operationType: opType('SWAPESCALATED'), gasLimit: 3_000_000n });
     };
-    const r1 = await esc(), r2 = await esc();
+    await enableMetaCancel(owner, relayer, steady, agentWiring(gate, dep.core.deploy.tUSD, dep.core.deploy.tWETH).F.swapEscalated); // proposed wiring, fork only
+    const r1 = await esc(), r2 = await esc(), r3 = await esc();
     const n2 = await nonce();
     const apr = await post(steady, await signMetaApprove(owner, steady, r1.txId));
     assert.equal(apr.status, 200, JSON.stringify(apr.body)); assert.equal(apr.body.txStatus, 'COMPLETED'); assert.equal(apr.body.receiptStatus, 'success');
@@ -104,5 +106,17 @@ test('owner console relayer: Owner-signed reinstate/pause broadcast; agent-signe
     const ag = await post(steady, await signMetaApprove(st, steady, r2.txId));
     assert.equal(ag.status, 422); assert.equal(await nonce(), n3);
     console.log(`agent-signed approve: ${ag.status} ${JSON.stringify(ag.body)}, no tx sent`);
+
+    // cancel via /v1/meta: agent-signed refused, Owner-signed CANCELLED, then a late approve is refused; a non-swapEscalated record is refused
+    const n4 = await nonce(), agc = await post(steady, await signMetaCancel(st, steady, r3.txId));
+    assert.equal(agc.status, 422); assert.equal(await nonce(), n4);
+    const cn = await post(steady, await signMetaCancel(owner, steady, r3.txId));
+    assert.equal(cn.status, 200, JSON.stringify(cn.body)); assert.equal(cn.body.txStatus, 'CANCELLED'); assert.equal(await nonce(), n4 + 1);
+    const late = await post(steady, await signMetaApprove(owner, steady, r3.txId));
+    assert.equal(late.status, 422); assert.equal(await nonce(), n4 + 1);
+    const ce = await requestTimeLock(owner, admin, { target: gate, selector: toSel('setCeiling'), params: `0x${encode('setCeiling', [mid, 1n])}`, operationType: opType('SETCEILING') });
+    const oth = await post(admin, await signMetaCancel(owner, admin, ce.txId));
+    assert.equal(oth.status, 403); assert.equal(await nonce(), n4 + 1);
+    console.log(`meta-cancel: agent ${agc.status}, owner ${JSON.stringify(cn.body)}, late approve ${late.status}, cancel of a setCeiling request ${oth.status} ${oth.body.error}`);
   } finally { server?.close(); anvil.kill(); }
 });

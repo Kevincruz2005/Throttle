@@ -15,7 +15,7 @@
 //     value, gasLimit, operationType, executionSelector, executionParams }, message, resultHash, payment{ recipient, nativeTokenAmount,
 //     erc20TokenAddress, erc20TokenAmount } }, params{ chainId, nonce, handlerContract, handlerSelector, action, deadline, maxGasPrice,
 //     signer }, message, signature, data }; bigints are decimal strings. handlerSelector picks the handler: request-and-approve
-//     execution, approve-time-lock-with-meta, or a guard/role config batch on the account itself; anything else -> 400.
+//     execution, approve-time-lock-with-meta, cancel-time-lock-with-meta (only a pending gate.swapEscalated), or a guard/role config batch on the account itself; anything else -> 400.
 //   200 { hash, gasUsed, receiptStatus, txStatus, error? }  txStatus = Bloxchain record status (COMPLETED | FAILED ...), error = decoded
 //       inner revert when FAILED. 400 bad request | 403 refused (account/target/gate.swap) | 422 simulation reverted { error }
 //       429 rate limit | 503 killed or gas budget spent.
@@ -38,6 +38,7 @@ import { gateAbi } from './wiring.js';
 
 const MAX_BODY = 64 * 1024;
 const swapSelector = toFunctionSelector('swap(uint256,bool,uint128,uint128,uint64)');
+const escSelector = toFunctionSelector('swapEscalated(uint256,bool,uint128,uint128,uint64)');
 const resultAbi = parseAbi(['event TxExecutionResult(uint256 indexed txId, bytes result)']);
 const errAbi = parseAbi(['error NotEnrolled()', 'error NoConsent()', 'error SuspendedSeat()', 'error ZeroAmount()', 'error Expired()', 'error OverCeiling()',
   'error MinOutNotMet(uint256 out, uint256 minOut)', 'error NotAdmin()', 'error NotEscalated()']);
@@ -87,20 +88,22 @@ export function createRelayerServer(o) {
     try { signed = parseMeta(body.signed); } catch (e) { throw fail(400, e.message); }
     const sel = String(signed.params.handlerSelector).toLowerCase();
     const approve = sel === GCS.APPROVE_TIMELOCK_EXECUTION_META_SELECTOR.toLowerCase();
+    const cancel = sel === GCS.CANCEL_TIMELOCK_EXECUTION_META_SELECTOR.toLowerCase();
     const batch = BATCH[sel];
-    if (!approve && !batch && sel !== GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR.toLowerCase()) throw fail(400, 'unsupported handlerSelector');
+    if (!approve && !cancel && !batch && sel !== GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR.toLowerCase()) throw fail(400, 'unsupported handlerSelector');
     await authorizeAccount(account);
     if (!same(signed.params.handlerContract, account)) throw fail(400, 'handlerContract is not the account');
     if (signed.params.chainId !== BigInt(o.chainId)) throw fail(400, 'wrong chainId');
 
     const g = new GuardController(pub, null, account);
     // approve path: the contract executes the STORED record for txId, so that is what we vet (not what the client sent)
-    const p = approve ? (await g.getTransaction(signed.txRecord.txId, relayer.address)).params : signed.txRecord.params;
+    const p = approve || cancel ? (await g.getTransaction(signed.txRecord.txId, relayer.address)).params : signed.txRecord.params;
     if (batch) { if (!same(p.target, account) || !same(p.executionSelector, batch[2])) throw fail(403, 'config batch must target the account itself'); }
     else await authorizeCall(account, p.target, p.executionSelector);
 
-    const data = approve
-      ? encodeFunctionData({ abi: g.abi, functionName: 'approveTimeLockExecutionWithMetaTx', args: [signed] })
+    if (cancel && !(same(p.target, gate) && same(p.executionSelector, escSelector))) throw fail(403, 'only a pending swapEscalated on the gate can be cancelled here');
+    const data = approve || cancel
+      ? encodeFunctionData({ abi: g.abi, functionName: approve ? 'approveTimeLockExecutionWithMetaTx' : 'cancelTimeLockExecutionWithMetaTx', args: [signed] })
       : batch ? encodeFunctionData({ abi: new batch[1](null, null, account).abi, functionName: batch[0], args: [signed] }) : requestAndApproveData(account, signed);
     try { await pub.call({ account: relayer.address, to: account, data, gas: SEND_GAS }); }
     catch (e) { throw fail(422, 'simulation reverted, nothing broadcast', { errorName: explainError(e)?.errorName ?? 'Unknown' }); }
@@ -112,7 +115,7 @@ export function createRelayerServer(o) {
       gasUsed += receipt.gasUsed;
       const out = { hash, gasUsed: receipt.gasUsed, receiptStatus: receipt.status };
       if (receipt.status !== 'success') return { ...out, txStatus: 'REVERTED' };
-      const txId = approve ? signed.txRecord.txId : txIdFromReceipt(receipt, { address: account });
+      const txId = approve || cancel ? signed.txRecord.txId : txIdFromReceipt(receipt, { address: account });
       out.txStatus = txStatusName((await g.getTransaction(txId, relayer.address)).status);
       if (out.txStatus === 'FAILED') {
         const [r] = parseEventLogs({ abi: resultAbi, logs: receipt.logs.filter((l) => same(l.address, account)) });

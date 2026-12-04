@@ -55,7 +55,7 @@ export function agentWiring(gate, tUSD, tWETH) {
   const reg = (n, actions) => ({ ...F[n], actions });
   return {
     F,
-    fns: [reg('swap', [SIGN, EXEC]), reg('swapEscalated', [T.EXECUTE_TIME_DELAY_REQUEST, T.SIGN_META_APPROVE, T.EXECUTE_META_APPROVE]), reg('approve', [SIGN, EXEC]), reg('setConsent', [SIGN, EXEC])],
+    fns: [reg('swap', [SIGN, EXEC]), reg('swapEscalated', [T.EXECUTE_TIME_DELAY_REQUEST, T.SIGN_META_APPROVE, T.EXECUTE_META_APPROVE, T.SIGN_META_CANCEL, T.EXECUTE_META_CANCEL]), reg('approve', [SIGN, EXEC]), reg('setConsent', [SIGN, EXEC])],
     allow: [{ selector: F.setConsent.selector, target: gate }, { selector: F.swap.selector, target: gate }, { selector: F.swapEscalated.selector, target: gate },
       { selector: F.approve.selector, target: tUSD }, { selector: F.approve.selector, target: tWETH }],
     grants: [
@@ -65,10 +65,10 @@ export function agentWiring(gate, tUSD, tWETH) {
       { role: OWNER_ROLE, selector: F.approve.selector, actions: [SIGN] },
       { role: OWNER_ROLE, selector: F.setConsent.selector, actions: [SIGN] }, // NOT the AGENT role
       { role: BROADCASTER_ROLE, selector: F.setConsent.selector, actions: [EXEC] },
-      { role: OWNER_ROLE, selector: F.swapEscalated.selector, actions: [T.SIGN_META_APPROVE] },
+      { role: OWNER_ROLE, selector: F.swapEscalated.selector, actions: [T.SIGN_META_APPROVE, T.SIGN_META_CANCEL] },
       { role: BROADCASTER_ROLE, selector: F.swap.selector, actions: [EXEC] },
       { role: BROADCASTER_ROLE, selector: F.approve.selector, actions: [EXEC] },
-      { role: BROADCASTER_ROLE, selector: F.swapEscalated.selector, actions: [T.EXECUTE_META_APPROVE] },
+      { role: BROADCASTER_ROLE, selector: F.swapEscalated.selector, actions: [T.EXECUTE_META_APPROVE, T.EXECUTE_META_CANCEL] },
     ],
   };
 }

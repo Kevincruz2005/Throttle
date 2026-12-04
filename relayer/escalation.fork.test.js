@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodeAbiParameters, parseAbi, parseEventLogs, toFunctionSelector, toHex } from 'viem';
 import { GuardController, explainError, txStatusName } from '@bloxchain/sdk';
-import { broadcastMetaApprove, clients, opType, requestTimeLock, signMetaApprove } from './bloxchain.js';
+import { agentWiring } from './wiring.js';
+import { enableMetaCancel, broadcastMetaApprove, broadcastMetaCancel, clients, opType, requestTimeLock, signMetaApprove, signMetaCancel } from './bloxchain.js';
 
 const env = process.env;
 const dep = JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8'));
@@ -34,6 +35,9 @@ test('escalation: agent requests, only the Owner-signed meta-approve executes', 
     const agent = clients(url, env.AGENT_STEADY_PK), owner = clients(url, env.PRINCIPAL_PK), relayer = clients(url, env.RELAYER_PK), pub = agent.publicClient;
     for (let i = 0; ; i++) { try { await pub.getChainId(); break; } catch { if (i > 150) throw new Error('anvil did not start'); await new Promise((r) => setTimeout(r, 200)); } }
     for (const a of [agent.address, relayer.address]) await pub.request({ method: 'anvil_setBalance', params: [a, toHex(10n ** 20n)] });
+    // The live wiring registers swapEscalated without the cancel actions (so Owner cancel reverts NoPermission). Fork-only rewire to the
+    // proposed wiring (agentWiring: + SIGN_META_CANCEL on OWNER, EXECUTE_META_CANCEL on BROADCASTER and in the schema), then every leg below runs on it.
+    await enableMetaCancel(owner, relayer, account, agentWiring(gate, tUSD, tWETH).F.swapEscalated);
     const cli = (...args) => { // the real CLI, pointed at the fork; tx log goes to a temp file
       const r = spawnSync(process.execPath, [new URL('../scripts/escalate.js', import.meta.url).pathname, ...args], { env: { ...env, SEPOLIA_RPC_URL: url, TX_LOG_PATH: join(mkdtempSync(join(tmpdir(), 'esc-')), 'log.md') }, encoding: 'utf8' });
       const out = scrub(r.stdout + r.stderr); console.log(out.trim()); return { ...r, out };
@@ -101,5 +105,24 @@ test('escalation: agent requests, only the Owner-signed meta-approve executes', 
     assert.ok(!(await gateEvents(fail.hash)).some((e) => e.eventName === 'Escalated'));
     assert.deepEqual(b3, b2);
     console.log(`(v) over-ceiling ${over}: outer tx ${fail.receipt.status}, Bloxchain status ${st}, no tokens moved; gas request ${r2.gasUsed} approve ${fail.gasUsed}`);
+    // (vi) cancel: agent requests, the agent cannot cancel, Owner cancels via the CLI, nothing moves, a later approve fails
+    const r3 = await requestTimeLock(agent, account, { target: gate, selector: toFunctionSelector('swapEscalated(uint256,bool,uint128,uint128,uint64)'), params, operationType: opType('SWAPESCALATED'), gasLimit: 3_000_000n });
+    const b4 = await snap();
+    name = undefined;
+    try { await broadcastMetaCancel(relayer, account, await signMetaCancel(agent, account, r3.txId)); } catch (e) { name = explainError(e)?.errorName ?? e.message; }
+    assert.ok(name, 'agent-signed cancel was accepted');
+    assert.equal(await status(r3.txId), 'PENDING');
+    console.log(`(vi) agent-signed meta-cancel rejected: ${name}`);
+    const can = cli('steady', '--cancel', String(r3.txId));
+    assert.equal(can.status, 0, can.out);
+    assert.match(can.out, /status CANCELLED/);
+    assert.equal(await status(r3.txId), 'CANCELLED');
+    assert.deepEqual(await snap(), b4);
+    name = undefined;
+    try { await broadcastMetaApprove(relayer, account, await signMetaApprove(owner, account, r3.txId)); } catch (e) { name = explainError(e)?.errorName ?? e.message; }
+    assert.ok(name, 'approve after cancel was accepted');
+    assert.equal(await status(r3.txId), 'CANCELLED'); assert.deepEqual(await snap(), b4);
+    assert.match(cli('steady', '--cancel', String(r3.txId)).out, /is not a pending swapEscalated/);
+    console.log(`(vi) Owner cancel: CANCELLED, balances/seat unchanged, later approve rejected: ${name}; gas request ${r3.gasUsed} cancel ${can.out.match(/gas (\d+)/)[1]}`);
   } finally { anvil.kill(); }
 });
