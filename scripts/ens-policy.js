@@ -1,5 +1,5 @@
 // Write the fleet policy as ENS text records on the mandate name (ThrottleResolver.setText, parent owner), plus the fleet list.
-//   node --env-file=.env scripts/ens-policy.js [--maxAgentFaults 8 --hireMinWindow 50000000 --hireIfSuspended false --maxFleet 4 --fleet steady,slicer,llm] [--force]
+//   node --env-file=.env scripts/ens-policy.js [--maxAgentFaults 8 --hireMinWindow 50000000 --hireIfSuspended false --maxFleet 4 --fleet steady,slicer] [--force]
 // Env POLICY_<KEY> also works. Resumable: a key already recorded in the deployments file is skipped (--force rewrites it);
 // a record already on chain with the same value costs no transaction.
 import { parseAbi } from 'viem';
@@ -8,7 +8,7 @@ import { principal, pub, dep, step, log } from './lib.js';
 
 const UR = dep.ens.ensv2.UniversalResolver, resolver = dep.core.ensResolver.address;
 const MANDATE = 'mandate-1', name = `${MANDATE}.${dep.ens.name}`;
-const DEFAULTS = { maxAgentFaults: '8', hireMinWindow: '50000000', hireIfSuspended: 'false', maxFleet: '4', fleet: 'steady,slicer,llm' };
+const DEFAULTS = { maxAgentFaults: '8', hireMinWindow: '50000000', hireIfSuspended: 'false', maxFleet: '4', fleet: 'steady,slicer' }; // llm was pruned by the steward on Sepolia
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const force = process.argv.includes('--force');
 const abi = parseAbi(['function setText(string label, string key, string value)']);

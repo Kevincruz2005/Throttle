@@ -38,9 +38,7 @@ test('steward: policy from ENS, edit one record, the decision flips', { skip, ti
     let { s, a } = await run();
     console.log(table(s, a));
     assert.deepEqual(s.policy, { maxAgentFaults: '8', hireMinWindow: '50000000', hireIfSuspended: 'false', maxFleet: '4' });
-    assert.equal(s.fleet, 'steady,slicer,llm');
-    assert.equal(by(a, 'llm').kind, 'prune');
-    assert.equal(by(a, 'llm').reason, 'suspended');
+    assert.equal(s.fleet, 'steady,slicer'); // llm was pruned live; suspended-agent refusal is covered in steward.test.js
     assert.equal(by(a, 'steady').kind, 'keep');
     assert.equal(by(a, 'slicer').kind, 'keep');
 

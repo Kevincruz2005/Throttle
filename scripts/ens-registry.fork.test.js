@@ -29,7 +29,10 @@ test('pruneable registry: switch keeps every record, rerun skips, steward prunes
   const port = await freePort(), url = `http://127.0.0.1:${port}`;
   const anvil = spawn('anvil', ['--fork-url', env.SEPOLIA_RPC_URL, '--port', String(port), '--silent'], { stdio: 'ignore' });
   try {
-    const stewardPk = generatePrivateKey(), { publicClient: pub, address: principal } = clients(url, env.PRINCIPAL_PK), steward = clients(url, stewardPk).address;
+    // before the live migration this rehearses it with a throwaway steward; after it, it checks the live result with the real steward (fork only)
+    const live = Boolean(JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8')).core.ensReg_setSubregistry);
+    if (live && !env.STEWARD_PK) throw new Error('the migration is live: STEWARD_PK is needed to check the steward role on the fork');
+    const stewardPk = live ? env.STEWARD_PK : generatePrivateKey(), { publicClient: pub, address: principal } = clients(url, env.PRINCIPAL_PK), steward = clients(url, stewardPk).address;
     for (let i = 0; ; i++) { try { await pub.getChainId(); break; } catch { if (i > 150) throw new Error('anvil did not start'); await new Promise((r) => setTimeout(r, 200)); } }
     for (const a of [principal, steward]) await pub.request({ method: 'anvil_setBalance', params: [a, toHex(10n ** 19n)] });
     rmSync(DIR, { recursive: true, force: true }); mkdirSync(DIR, { recursive: true });
@@ -43,12 +46,14 @@ test('pruneable registry: switch keeps every record, rerun skips, steward prunes
     const keys = (l) => (l === 'mandate-1' ? ['throttle.capacity', 'agent-context'] : ['throttle.window', 'throttle.status', 'agent-context', dep0.core[`erc8004_${l}`].key, 'agent-endpoint[web]']);
     const records = async (l) => Object.fromEntries(await Promise.all(keys(l).map(async (k) => [k, await getEnsText(pub, { name: `${l}.${PARENT}`, key: k, universalResolverAddress: UR }).catch(() => null)])));
     const before = Object.fromEntries(await Promise.all(LABELS.map(async (l) => [l, await records(l)])));
-    for (const l of LABELS) for (const [k, v] of Object.entries(before[l])) assert.ok(v, `${l} ${k} resolves before`);
-    assert.equal(before.llm['throttle.status'], 'suspended');
-
-    // missing STEWARD_PK: clear stop, nothing sent
-    const noKey = spawnSync(process.execPath, [new URL('./ens-registry.js', import.meta.url).pathname], { env: { ...childEnv, STEWARD_PK: '' }, encoding: 'utf8' });
-    assert.notEqual(noKey.status, 0); assert.match(noKey.stderr, /STEWARD_PK is not set/);
+    for (const l of LABELS) for (const [k, v] of Object.entries(before[l])) if (!(live && l === 'llm')) assert.ok(v, `${l} ${k} resolves before`);
+    if (live) assert.deepEqual(Object.values(before.llm), keys('llm').map(() => null), 'llm was pruned live');
+    else {
+      assert.equal(before.llm['throttle.status'], 'suspended');
+      // missing STEWARD_PK: clear stop, nothing sent
+      const noKey = spawnSync(process.execPath, [new URL('./ens-registry.js', import.meta.url).pathname], { env: { ...childEnv, STEWARD_PK: '' }, encoding: 'utf8' });
+      assert.notEqual(noKey.status, 0); assert.match(noKey.stderr, /STEWARD_PK is not set/);
+    }
 
     node('./ens-registry.js');
     const c = JSON.parse(readFileSync(depPath, 'utf8')).core, stepKeys = ['ensReg_registry', ...LABELS.map((l) => `ensReg_register_${l}`), 'ensReg_setSubregistry'];
@@ -64,7 +69,7 @@ test('pruneable registry: switch keeps every record, rerun skips, steward prunes
     for (const l of LABELS) assert.deepEqual(await records(l), before[l], `${l} records unchanged`);
 
     // steward --execute: llm (suspended) is pruned, the others stay
-    assert.match(node('../agent/steward.js', '--execute'), /pruned llm\.[\s\S]*pruned: 1/);
+    assert.match(node('../agent/steward.js', '--execute'), live ? /pruned: 0/ : /pruned llm\.[\s\S]*pruned: 1/);
     assert.equal(await pub.readContract({ address: registry, abi, functionName: 'getResolver', args: ['llm'] }), '0x0000000000000000000000000000000000000000');
     assert.deepEqual(Object.values(await records('llm')), keys('llm').map(() => null));
     for (const l of ['mandate-1', 'steady', 'slicer']) assert.deepEqual(await records(l), before[l], `${l} still resolves`);
