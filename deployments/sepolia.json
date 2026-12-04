@@ -557,6 +557,102 @@
       "value": "steady,slicer,llm",
       "tx": "0xd10862bb6d1cdf26d4de0461a60b662b11a6cedaaa1a0c4b00ce956bc956f022",
       "gasUsed": "150610"
+    },
+    "router_hook": {
+      "address": "0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0",
+      "salt": "0x00000000000000000000000000000000000000000000000000000000000016e3",
+      "tx": "0x40bacf525b8faf8b877ed50a20560ac6ba129470b3a91ce594983692a958eddd",
+      "gasUsed": "25568346"
+    },
+    "router_pool": {
+      "pool": {
+        "currency0": "0x848d6817e7217a20b7dc537ad86b966008f1e0c2",
+        "currency1": "0xb8d8a16a87601ca65532ae786e4949ae16732292",
+        "fee": 8388608,
+        "tickSpacing": 60,
+        "hooks": "0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0"
+      },
+      "poolId": "0xff45a927db5462ba6d3a4cb2b2e174e9d529642fa63fbea18afa5151bff8f6fb",
+      "sqrtP": "1446126566814621597931288619397200",
+      "tx": "0x12452ccf938f18cb8b63229d7747d4bb7222d87ce0c1727b5e0c5ea2f8341b47",
+      "gasUsed": "139358"
+    },
+    "router_liquidity": {
+      "liquidity": "36514837167011074",
+      "txs": [
+        {
+          "tx": "0xe09501e8694028444590a5c2e106701e59cea4b9013061e09baeeb1568b3f13a",
+          "gasUsed": "45451"
+        },
+        {
+          "tx": "0xffa719a1c795870b02a5eae23b4025cadb50ef3828fff88cebecbc59e08f7aca",
+          "gasUsed": "45487"
+        },
+        {
+          "tx": "0x2ac7d059efef704d6f625556242d8149987c75e28e2f2abd4a0d775e045bacbb",
+          "gasUsed": "817358"
+        }
+      ],
+      "gasUsed": "908296"
+    },
+    "router_mandate": {
+      "id": "3",
+      "tx": "0xd030cdccc33fc5ac09f56cd9ca6730385684d6d6daaeef4806b50ccb03d1e3c7",
+      "gasUsed": "3890247"
+    },
+    "router_acceptFrom": {
+      "tx": "0xc7b750ef3675338e8c7bffbe876f775a55877d31e614286e067424866bad784c",
+      "gasUsed": "1852476"
+    },
+    "router_consent_steady": {
+      "tx": "0x0acc492d635bf4f0d72483028cd10f562be7c10869a5dd833c0cb62392dfeb9c",
+      "gasUsed": "1517792"
+    },
+    "router_enroll_steady": {
+      "tx": "0xb080b17923c08f32fa06f3b16db2aefce627fa08032cb1c4ed42f7b34f26d772",
+      "gasUsed": "2098431",
+      "W": "50000000",
+      "S": "84609762"
+    },
+    "router_twap": {
+      "twap": 196251,
+      "txs": [
+        {
+          "tx": "0x1db33c5d854d8cdda338a2b51874060bc55f338e25d037bfc8923d955c336e4f",
+          "gasUsed": "129183"
+        },
+        {
+          "tx": "0x5ca8045ab66da18a225c2689239410cb3181e21864f012171fc38639b1bd449b",
+          "gasUsed": "129183"
+        },
+        {
+          "tx": "0xa99f8b1927a93ea4b23e2c8053ac5353b5a6569074aaf4e94fffa54697e0cb53",
+          "gasUsed": "623532"
+        },
+        {
+          "tx": "0x8a12a4a6ca9f73ee7f02f136237b394607bf1dd9f2a88181872f419eb62d3dc3",
+          "gasUsed": "338400"
+        }
+      ],
+      "gasUsed": "1220298"
+    },
+    "router_fill": {
+      "tx": "0xf5ba98de31fa57aeaf3139e09a9f3be408ba98ed4f60b269526da70e34b8b5de",
+      "gasUsed": "2145489",
+      "amountIn": "5000000",
+      "amountOut": "1660797400672038",
+      "impactBps": 0,
+      "feePips": 3000,
+      "restoring": false,
+      "preTick": 196251,
+      "postTick": 196251,
+      "twapTick": 196251,
+      "congestion": {
+        "feePips": 3000,
+        "dev": 0,
+        "used": 0,
+        "cap": 100
+      }
     }
   },
   "ens": {
