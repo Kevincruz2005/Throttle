@@ -199,6 +199,52 @@
     "llmEnroll": {
       "tx": "0xa755e6357ceac5fe500d1e942bc6a966b299bdc9986073766d0ce1e8f76a30b1",
       "gasUsed": "1991389"
+    },
+    "ensResolver": {
+      "address": "0x37e881a5b6cc443ccb4312edb6209478c57db9c8",
+      "tx": "0x53ff2d157f7742b157b63ed39c80d0cb525ffa395834f76a792c24e90166394f",
+      "gasUsed": "24875660"
+    },
+    "ensSubregistry": {
+      "address": "0x210cDbdE79169F68e2AC07b21128611c6517C118",
+      "tx": "0x3cbf6e67c278a93af85ac55d7256d57bde6166a1cf24897f9454f752918c2330",
+      "gasUsed": "902962"
+    },
+    "ensSetSubregistry": {
+      "tx": "0x9e9d8a1ffebb0d0ab98c98fe24970d90af92d84debd8f5da2f6b27e73921f9c6",
+      "gasUsed": "139552"
+    },
+    "ensRegister_mandate-1": {
+      "tx": "0x57c27e863529a6ff266f9336757ebcb56f0894d21142f67955bd0d3909452766",
+      "gasUsed": "605800"
+    },
+    "ensBind_mandate-1": {
+      "tx": "0x99ce22090778627b4a1ade64821b835429f724b0b7ed3bfa6480cb41877db466",
+      "gasUsed": "179605"
+    },
+    "ensRegister_steady": {
+      "tx": "0x9dd72bbb881bdd930f2b41fee4b6b162d10d1fe60131a9a17969517f0ed947f9",
+      "gasUsed": "495105"
+    },
+    "ensBind_steady": {
+      "tx": "0xce694d66bb3b9249c07d6f0aa2b047a94da644b7da9f055d7bfc31353d9134a4",
+      "gasUsed": "395877"
+    },
+    "ensRegister_slicer": {
+      "tx": "0x8e9236d265a8e78fa90ae2ce1e2ba5d059b1fd561e4d3c34fbf8b3598c884339",
+      "gasUsed": "605764"
+    },
+    "ensBind_slicer": {
+      "tx": "0x05b01fcd67498cbfd0b06e59528f50a53fa6a33a6d70e0baabbea2b2184028a9",
+      "gasUsed": "395889"
+    },
+    "ensRegister_llm": {
+      "tx": "0xbfd99b5350df8c959cbaaa062faba4d370bd9187e1da2b1b82c9d54f010c5cf3",
+      "gasUsed": "605728"
+    },
+    "ensBind_llm": {
+      "tx": "0xf57eb56a41043075e2c60be7e81e9654dece39a7d8fdab625e33f85cb4abf12b",
+      "gasUsed": "395853"
     }
   },
   "ens": {
