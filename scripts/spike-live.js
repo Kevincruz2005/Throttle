@@ -1,7 +1,8 @@
 // M1 live Bloxchain spike (BUILD.md §8 M1). Sends real Sepolia txs: run only after the human gate.
 //   node --env-file=.env scripts/spike-live.js
 // Resumable: each finished step is saved to deployments/sepolia.json and skipped on rerun.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toFunctionSelector } from 'viem';
 import { GuardConfigActionType, encodeAddTargetToWhitelist } from '@bloxchain/sdk';
@@ -20,6 +21,7 @@ if (chainId !== 11155111) throw new Error(`RPC is chain ${chainId}, expected Sep
 
 const dep = existsSync(DEP) ? JSON.parse(readFileSync(DEP, 'utf8')) : { chainId };
 dep.spike ??= {};
+mkdirSync(dirname(DEP), { recursive: true });
 const save = () => writeFileSync(DEP, JSON.stringify(dep, null, 2) + '\n');
 const tx = (h) => `[${h.slice(0, 10)}…](https://sepolia.etherscan.io/tx/${h})`;
 const log = (action, who, hash) => {
