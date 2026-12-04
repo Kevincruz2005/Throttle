@@ -371,6 +371,102 @@
       "tx": "0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37",
       "reason": "BeforeReleaseTime",
       "gasUsed": "88589"
+    },
+    "marketFault_mint": {
+      "skipped": "attacker already holds 100000000000"
+    },
+    "marketFault_approve": {
+      "txs": [
+        {
+          "tx": "0x49c5a9c9ddc194438b19a397507408248b47a6d0b6478eb1ef95e71850179ad7",
+          "gasUsed": "129183"
+        },
+        {
+          "tx": "0xe6cda6f1fccc28d88e9edb9f98b6561f1a4c7657ed38928c66c7cb4d888bda7e",
+          "gasUsed": "129183"
+        }
+      ],
+      "gasUsed": "258366"
+    },
+    "marketFault_impactFill": {
+      "skipped": "window room 86642945 (W 86642945, used 0) cannot fit a 150507318 fill for 1.5 bps plus 2000000"
+    },
+    "marketFault_impactRefused": {
+      "skipped": "needs ~5540847274 tUSD for 55 bps impact, window leaves 84642945"
+    },
+    "marketFault_push": {
+      "tx": "0x6497399535990a08ae249697d6378c86d994b7775850999362aa092f9175e59d",
+      "gasUsed": "203702",
+      "before": {
+        "sqrtP": "1446126566814621597931288619397200",
+        "spot": 196251,
+        "twap": 196251,
+        "ok": true,
+        "dev": 0
+      },
+      "after": {
+        "sqrtP": "1431726659559855349097208196628480",
+        "spot": 196050,
+        "twap": 196251,
+        "ok": true,
+        "dev": 201
+      },
+      "wethGot": "6636658631748319117"
+    },
+    "marketFault_refused": {
+      "tx": "0x297d91736e5083992f2da3af9302aa1f207240ce68b948ae6a1d699844dc2b3b",
+      "gasUsed": "2014217",
+      "amountIn": "1000000",
+      "event": {
+        "name": "Refused",
+        "mandateId": "1",
+        "account": "0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5",
+        "reason": 6,
+        "fault": 2,
+        "amountIn": "1000000",
+        "reasonName": "SPOT_DEVIATES",
+        "faultName": "MARKET_FAULT"
+      },
+      "seatBefore": {
+        "epochStart": "1796402304",
+        "strikes": 0,
+        "W": "86642945",
+        "used": "0",
+        "agentFaults": 1,
+        "marketFaults": 0,
+        "fills": 12
+      },
+      "seatAfter": {
+        "epochStart": "1796402304",
+        "strikes": 0,
+        "W": "86642945",
+        "used": "0",
+        "agentFaults": 1,
+        "marketFaults": 1,
+        "fills": 12
+      },
+      "marketBefore": {
+        "sqrtP": "1431726659559855349097208196628480",
+        "spot": 196050,
+        "twap": 196251,
+        "ok": true,
+        "dev": 201
+      },
+      "marketAfter": {
+        "sqrtP": "1431726659559855349097208196628480",
+        "spot": 196050,
+        "twap": 196251,
+        "ok": true,
+        "dev": 201
+      }
+    },
+    "marketFault_restore": {
+      "tx": "0x274ca02f7258d4d4f15d831017f464e4c93ac8b156749d2a88883a4bd67d52bb",
+      "gasUsed": "179607",
+      "spot": 196251,
+      "twap": 196251,
+      "dev": 0,
+      "secondsUntilUnderDevBps": 0
     }
   },
   "ens": {
