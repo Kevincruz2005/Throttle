@@ -1,7 +1,7 @@
 // ENS names for the mandate and its agents: deploy ThrottleResolver, attach a UserRegistry to the parent name,
 // register mandate-1 / steady / slicer / llm with the resolver, and bind each to its gate seat.
 //   node --env-file=.env scripts/setup-ens.js     (live only after the human gate; resumable; run `forge build` first)
-// Call sequence proven on a fork in contracts/test/fork/ThrottleResolverFork.t.sol (see docs/verification.md).
+// Call sequence proven on a fork in contracts/test/fork/ThrottleResolverFork.t.sol.
 import { readFileSync } from 'node:fs';
 import { encodeFunctionData, keccak256, parseAbi, toBytes } from 'viem';
 import { getEnsAddress, getEnsText } from 'viem/actions';

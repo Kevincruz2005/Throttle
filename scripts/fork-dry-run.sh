@@ -8,7 +8,7 @@ set -a; . ./.env; set +a
 mkdir -p "$SCRATCH/state"
 export DEPLOYMENTS_PATH=$SCRATCH/state/sepolia.json TX_LOG_PATH=$SCRATCH/state/tx-log.md FOUNDRY_BROADCAST=$SCRATCH/broadcast
 export BROADCAST_JSON=$SCRATCH/broadcast/Deploy.s.sol/11155111/run-latest.json
-[ -f "$DEPLOYMENTS_PATH" ] || { cp deployments/sepolia.json "$DEPLOYMENTS_PATH"; cp docs/tx-log.md "$TX_LOG_PATH"; } # start from the real M1 spike record
+[ -f "$DEPLOYMENTS_PATH" ] || { cp deployments/sepolia.json "$DEPLOYMENTS_PATH"; : > "$TX_LOG_PATH"; } # start from the real spike record
 export SEPOLIA_RPC_URL=http://127.0.0.1:$PORT   # overrides .env for this process tree only
 scrub() { sed -E 's#https?://[^ )]+#<url>#g'; }
 (set -a; . ./.env; set +a; exec anvil --fork-url "$(grep '^SEPOLIA_RPC_URL=' .env | cut -d= -f2-)" --gas-limit 200000000 --port "$PORT" --silent) >"$SCRATCH/anvil.log" 2>&1 &

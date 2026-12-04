@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Secret guard (BUILD.md §0 rule 3). Enable with: git config core.hooksPath scripts/hooks
+# Secret guard. Enable with: git config core.hooksPath scripts/hooks
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 

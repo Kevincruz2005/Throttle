@@ -1,4 +1,4 @@
-# secrets (BUILD.md §0 rule 3): only .env.example is tracked
+# secrets: only .env.example is tracked
 .env
 .env.*
 !.env.example

@@ -9,7 +9,7 @@ import { clients, opType, AGENT_ROLE, OWNER_ROLE, BROADCASTER_ROLE, GCS } from '
 
 export const env = process.env;
 const DEP = env.DEPLOYMENTS_PATH ?? fileURLToPath(new URL('../deployments/sepolia.json', import.meta.url));
-const LOG = env.TX_LOG_PATH ?? fileURLToPath(new URL('../docs/tx-log.md', import.meta.url));
+const LOG = env.TX_LOG_PATH ?? fileURLToPath(new URL('../docs/tx-log.md', import.meta.url)); // local only, not in the repo
 
 export const principal = clients(env.SEPOLIA_RPC_URL, env.PRINCIPAL_PK);
 export const relayer = clients(env.SEPOLIA_RPC_URL, env.RELAYER_PK);
@@ -20,6 +20,7 @@ if ((await pub.getChainId()) !== 11155111) throw new Error('RPC is not Sepolia (
 export const dep = existsSync(DEP) ? JSON.parse(readFileSync(DEP, 'utf8')) : { chainId: 11155111 };
 dep.core ??= {};
 mkdirSync(dirname(DEP), { recursive: true });
+mkdirSync(dirname(LOG), { recursive: true }); // docs/ is not in a fresh clone
 const save = () => writeFileSync(DEP, JSON.stringify(dep, null, 2) + '\n');
 const tx = (h) => `[${h.slice(0, 10)}…](https://sepolia.etherscan.io/tx/${h})`;
 export const log = (action, who, hash) => {
