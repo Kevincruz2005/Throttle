@@ -1,5 +1,6 @@
 // Public config from deployments/sepolia.json (public fields only; the root .env is never read here).
 import { readFileSync, readdirSync } from 'node:fs';
+import { basicFactorySendGasLimit, getOfficialBasicMint, resolveOfficialNetwork } from '@bloxchain/sdk';
 
 const ROOT = new URL('../', import.meta.url);
 export const DEFAULT_RPC = 'https://ethereum-sepolia-rpc.publicnode.com';
@@ -21,11 +22,15 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
     if (!blocks.length) throw new Error('cannot find the gate deploy block; set VITE_DEPLOY_BLOCK');
     deployBlock = Math.min(...blocks);
   }
+  // official Bloxchain BasicFactory (the browser mints accounts straight from the wallet) and ENS write targets: all public
+  const official = resolveOfficialNetwork(JSON.parse(readFileSync(new URL('node_modules/@bloxchain/contracts/official-deployed-addresses.json', ROOT), 'utf8')), dep.chainId);
   const accounts = { steady: dep.spike.account.address, slicer: core.slicerAccount.address, llm: core.llmAccount.address };
   return {
     chainId: dep.chainId, deployBlock,
     gate: d.gate, hook: d.hook, tokens: { tUSD: d.tUSD, tWETH: d.tWETH }, poolId: d.poolId,
-    mandateId: core.mandate.id,
+    mandateId: core.mandate.id, admin: core.admin.address, pool: d.pool,
+    factory: getOfficialBasicMint(official).factory, factoryGas: String(basicFactorySendGasLimit(official)),
+    ens: { registry: dep.ens.ensv2.ETHRegistry, subregistry: core.ensSubregistry.address },
     parent: dep.ens.name, resolver: core.ensResolver.address, universalResolver: dep.ens.ensv2.UniversalResolver,
     erc8004Registry: '0x8004A818BFB912233c491871b3d84c89A494BD9e',
     stateView: '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c',

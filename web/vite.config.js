@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   let cfg;
   return {
     root: import.meta.dirname, envDir: import.meta.dirname,
+    resolve: { alias: { 'node:fs': new URL('./src/node-fs-stub.js', import.meta.url).pathname } },
     build: { chunkSizeWarningLimit: 1500 },
     plugins: [{
       name: 'throttle-config',

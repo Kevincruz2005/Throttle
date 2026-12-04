@@ -11,7 +11,14 @@ export const gateAbi = parseAbi([
   'function seatOf(uint256 id, address account) view returns (Seat)',
   'function consent(uint256 id, address account) view returns (bool)',
   'function capacity(uint256 id) view returns (uint256)',
+  'function createMandate(Mandate m) returns (uint256)', 'function enroll(uint256 id, address account)', 'function pause(uint256 id, address account)',
+  'function reinstate(uint256 id, address account)', 'function setConsent(uint256 id, bool ok)', 'function setCeiling(uint256 id, uint128 c)', 'function setAcceptFrom(uint256 id, uint256 issuer, bool ok)',
+  'function swap(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (bool, uint256)',
+  'function swapEscalated(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline) returns (uint256)',
+  'event MandateCreated(uint256 indexed mandateId, address indexed admin)',
   'event WindowChanged(uint256 indexed mandateId, address indexed account, uint128 oldW, uint128 newW, uint128 S, string why)',
   'event Suspended(uint256 indexed mandateId, address indexed account)',
 ]);
 export const registryAbi = parseAbi(['function tokenURI(uint256) view returns (string)', 'function getAgentWallet(uint256) view returns (address)']);
+export const erc20Abi = parseAbi(['function approve(address,uint256) returns (bool)', 'function mint(address to, uint256 amount)', 'function owner() view returns (address)']);
+export const accountAbi = parseAbi(['function owner() view returns (address)', 'function getRecovery() view returns (address)']);
