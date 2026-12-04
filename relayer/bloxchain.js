@@ -1,0 +1,129 @@
+// Bloxchain account helpers (M1 spike). SDK 2.0.2 where it works, viem where it does not.
+import { readFileSync } from 'node:fs';
+import { createPublicClient, createWalletClient, http, keccak256, toBytes, toFunctionSelector } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { sepolia } from 'viem/chains';
+import {
+  BasicFactory, GuardController, RuntimeRBAC, MetaTransactionSigner, MetaTransactionBuilder,
+  TxAction, createBitmapFromActions, resolveOfficialNetwork, getOfficialBasicMint, basicFactorySendGasLimit,
+  GuardConfigActionType, RoleConfigActionType, encodeRegisterFunction, encodeAddTargetToWhitelist,
+  encodeCreateRole, encodeAddWallet, encodeAddFunctionToRole, guardConfigBatchExecutionParams,
+  roleConfigBatchExecutionParams, GUARD_CONTROLLER_FUNCTION_SELECTORS as GCS, GUARD_CONTROLLER_OPERATION_TYPES,
+  RUNTIME_RBAC_FUNCTION_SELECTORS as RRS, RUNTIME_RBAC_OPERATION_TYPES, waitForTransactionAndAssertInner,
+} from '@bloxchain/sdk';
+
+const ADDRESSES_JSON = new URL('../node_modules/@bloxchain/contracts/official-deployed-addresses.json', import.meta.url);
+/** keccak256(roleName): custom role hash (BaseStateMachine.sol:648) */
+export const roleHash = (name) => keccak256(toBytes(name));
+export const AGENT_ROLE = roleHash('AGENT');
+export const BROADCASTER_ROLE = roleHash('BROADCASTER_ROLE');
+// Explicit send gas: the inner call's failure is caught, so eth_estimateGas under-provisions it (inner OOG -> FAILED).
+const SEND_GAS = 15_000_000n;
+const { SIGN_META_REQUEST_AND_APPROVE: SIGN, EXECUTE_META_REQUEST_AND_APPROVE: EXEC } = TxAction;
+
+/** @param {string} rpcUrl @param {`0x${string}`} [pk] */
+export function clients(rpcUrl, pk, chain = sepolia) {
+  const transport = http(rpcUrl);
+  const publicClient = createPublicClient({ chain, transport });
+  const account = pk && privateKeyToAccount(pk);
+  return { publicClient, walletClient: account && createWalletClient({ chain, transport, account }), address: account?.address, chain };
+}
+
+/** Official factory address + send gas limit, read from the JSON (never hard-coded). */
+export function officialMint(chainId = sepolia.id) {
+  const net = resolveOfficialNetwork(JSON.parse(readFileSync(ADDRESSES_JSON, 'utf8')), chainId);
+  return { ...getOfficialBasicMint(net), gas: basicFactorySendGasLimit(net) };
+}
+
+/** Mint a BasicAccount via the official factory; Principal must be the sender (RestrictedOwner). */
+export async function mintAccount(principal, { broadcaster, recovery, timeLockPeriodSec = 86400n }) {
+  const { factory, gas } = officialMint(principal.chain.id);
+  const f = new BasicFactory(principal.publicClient, principal.walletClient, factory, principal.chain, gas);
+  const { hash } = await f.cloneBlox({ initialOwner: principal.address, broadcaster, recovery, timeLockPeriodSec }, { from: principal.address });
+  const receipt = await principal.publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== 'success') throw new Error(`mint reverted ${hash}`);
+  const account = f.cloneAddressFromReceipt(receipt); // BloxCloned event
+  if (!account) throw new Error('BloxCloned not found');
+  return { account, hash, gasUsed: receipt.gasUsed };
+}
+
+/**
+ * Owner signs a config batch meta-tx, broadcaster submits it. kind: 'guard' | 'role'.
+ * Waits for the mined receipt and asserts the inner outcome.
+ */
+export async function ownerBatch(owner, relayer, account, kind, actions) {
+  const guard = kind === 'guard';
+  const { publicClient, chain } = owner;
+  const executionParams = guard
+    ? guardConfigBatchExecutionParams(publicClient, account, actions)
+    : roleConfigBatchExecutionParams(publicClient, account, actions);
+  const handlerSelector = guard ? GCS.GUARD_CONFIG_BATCH_META_SELECTOR : RRS.ROLE_CONFIG_BATCH_META_SELECTOR;
+  const signed = await signMeta(owner, account, {
+    requester: owner.address, target: account, gasLimit: 0n,
+    operationType: guard ? GUARD_CONTROLLER_OPERATION_TYPES.CONTROLLER_CONFIG_BATCH : RUNTIME_RBAC_OPERATION_TYPES.ROLE_CONFIG_BATCH,
+    executionSelector: guard ? GCS.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR : RRS.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR,
+    executionParams, handlerSelector,
+  });
+  const C = guard ? GuardController : RuntimeRBAC;
+  const c = new C(publicClient, relayer.walletClient, account, chain);
+  const { hash } = await (guard ? c.guardConfigBatchRequestAndApprove : c.roleConfigBatchRequestAndApprove).call(c, signed, { from: relayer.address, gas: SEND_GAS });
+  const receipt = await waitForTransactionAndAssertInner(publicClient, hash, { address: account });
+  return { hash, gasUsed: receipt.gasUsed };
+}
+
+/** Build + EIP-712 sign a request-and-approve meta-tx with `signer`'s wallet. */
+async function signMeta(signer, account, { requester, target, value = 0n, gasLimit, operationType, executionSelector, executionParams, handlerSelector }) {
+  const { publicClient, chain } = signer;
+  const txParams = MetaTransactionBuilder.createTxParams(requester, target, value, gasLimit, operationType, executionSelector, executionParams);
+  const deadline = (await publicClient.getBlock()).timestamp + 3600n; // ABSOLUTE ts (SDK builder does not add now)
+  const metaTxParams = MetaTransactionBuilder.createMetaTxParams(account, handlerSelector, SIGN, deadline, 0n, signer.address, BigInt(chain.id));
+  const s = new MetaTransactionSigner(publicClient, signer.walletClient, account, chain);
+  return s.signMetaTransactionWithWallet(await s.createUnsignedMetaTransactionForNew(txParams, metaTxParams));
+}
+
+const PING_SIG = 'ping()';
+export const pingSelector = toFunctionSelector(PING_SIG);
+export const pingOpType = keccak256(toBytes('PING'));
+
+/** Step 1: register `ping()` + allowlist target. Must be mined before step 2. */
+export function registerPing(owner, relayer, account, ping) {
+  const c = owner.publicClient;
+  return ownerBatch(owner, relayer, account, 'guard', [
+    { actionType: GuardConfigActionType.REGISTER_FUNCTION, data: encodeRegisterFunction(c, account, PING_SIG, 'PING', [SIGN, EXEC]) },
+    { actionType: GuardConfigActionType.ADD_TARGET_TO_WHITELIST, data: encodeAddTargetToWhitelist(c, account, pingSelector, ping) },
+  ]);
+}
+
+/** Step 2: AGENT role (1 wallet) + grants; relayer (BROADCASTER_ROLE) gets EXECUTE on ping. */
+export function grantAgent(owner, relayer, account, agent) {
+  const c = owner.publicClient;
+  const grant = (role, functionSelector, action) => ({
+    actionType: RoleConfigActionType.ADD_FUNCTION_TO_ROLE,
+    data: encodeAddFunctionToRole(c, account, role, { functionSelector, grantedActionsBitmap: createBitmapFromActions([action]) }),
+  });
+  return ownerBatch(owner, relayer, account, 'role', [
+    { actionType: RoleConfigActionType.CREATE_ROLE, data: encodeCreateRole(c, account, 'AGENT', 1n) },
+    { actionType: RoleConfigActionType.ADD_WALLET, data: encodeAddWallet(c, account, AGENT_ROLE, agent) },
+    grant(AGENT_ROLE, pingSelector, SIGN),
+    grant(AGENT_ROLE, GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR, SIGN),
+    grant(BROADCASTER_ROLE, pingSelector, EXEC),
+  ]);
+}
+
+/**
+ * Agent signs `selector` call on `target` through the account; relayer submits requestAndApproveExecution.
+ * Throws on outer revert (simulation) or on inner failure (assertInnerSuccess).
+ * simulationMode 'skip' mines a rejected call anyway, so the rejection has an on-chain tx hash (err.hash).
+ */
+export async function agentCall(agent, relayer, account, { target, selector, params = '0x', operationType = pingOpType, gasLimit = 200000n, simulationMode = 'strict' }) {
+  const signed = await signMeta(agent, account, {
+    requester: agent.address, target, gasLimit, operationType, executionSelector: selector,
+    executionParams: params, handlerSelector: GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,
+  });
+  const g = new GuardController(relayer.publicClient, relayer.walletClient, account, relayer.chain);
+  const { hash } = await g.requestAndApproveExecution(signed, { from: relayer.address, gas: SEND_GAS, simulationMode });
+  const mined = await relayer.publicClient.waitForTransactionReceipt({ hash });
+  if (mined.status !== 'success') throw Object.assign(new Error(`account rejected the call on chain: ${hash}`), { hash });
+  const receipt = await waitForTransactionAndAssertInner(relayer.publicClient, hash, { address: account });
+  return { hash, gasUsed: receipt.gasUsed };
+}
