@@ -133,17 +133,18 @@ export const grantAgent = (owner, relayer, account, agent) =>
 
 /**
  * Fork/proposed wiring: let the Owner cancel a function's pending time-lock txs (SIGN_META_CANCEL) and the BROADCASTER relay it (EXECUTE_META_CANCEL).
- * The schema's action set is fixed at registration, so this removes the grants, re-registers the function with cancel added, and re-grants.
+ * The schema's action set is fixed at registration, so this removes the grants, unregisters, re-registers the function with cancel added, and re-grants (four Owner batches).
  * `f` = { selector, sig, op } of an already-wired function that the AGENT requests by time lock and the Owner approves by meta-tx.
  */
 export async function enableMetaCancel(owner, relayer, account, f) {
   const c = owner.publicClient, A = { REQ: TxAction.EXECUTE_TIME_DELAY_REQUEST, SA: TxAction.SIGN_META_APPROVE, EA: TxAction.EXECUTE_META_APPROVE, SC: TxAction.SIGN_META_CANCEL, EC: TxAction.EXECUTE_META_CANCEL };
-  await ownerBatch(owner, relayer, account, 'role', [AGENT_ROLE, OWNER_ROLE, BROADCASTER_ROLE].map((r) => ({ actionType: RoleConfigActionType.REMOVE_FUNCTION_FROM_ROLE, data: encodeRemoveFunctionFromRole(c, account, r, f.selector) })));
-  await ownerBatch(owner, relayer, account, 'guard', [{ actionType: GuardConfigActionType.UNREGISTER_FUNCTION, data: encodeUnregisterFunction(c, account, f.selector, true) }]);
-  await registerFunctions(owner, relayer, account, [{ sig: f.sig, op: f.op, actions: Object.values(A) }], []);
-  await grantRoles(owner, relayer, account, { grants: [
+  const removed = await ownerBatch(owner, relayer, account, 'role', [AGENT_ROLE, OWNER_ROLE, BROADCASTER_ROLE].map((r) => ({ actionType: RoleConfigActionType.REMOVE_FUNCTION_FROM_ROLE, data: encodeRemoveFunctionFromRole(c, account, r, f.selector) })));
+  const unregistered = await ownerBatch(owner, relayer, account, 'guard', [{ actionType: GuardConfigActionType.UNREGISTER_FUNCTION, data: encodeUnregisterFunction(c, account, f.selector, true) }]);
+  const registered = await registerFunctions(owner, relayer, account, [{ sig: f.sig, op: f.op, actions: Object.values(A) }], []);
+  const granted = await grantRoles(owner, relayer, account, { grants: [
     { role: AGENT_ROLE, selector: f.selector, actions: [A.REQ] }, { role: OWNER_ROLE, selector: f.selector, actions: [A.SA, A.SC] }, { role: BROADCASTER_ROLE, selector: f.selector, actions: [A.EA, A.EC] },
   ] });
+  return { removed, unregistered, registered, granted }; // each { hash, gasUsed }
 }
 
 /** Time-delay path, called directly by `from` (wallet with EXECUTE_TIME_DELAY_REQUEST). Returns { hash, txId, releaseTime }. */
