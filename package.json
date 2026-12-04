@@ -1,0 +1,21 @@
+{
+  "name": "throttle",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "agent",
+    "relayer",
+    "mcp",
+    "scripts",
+    "web"
+  ],
+  "scripts": {
+    "build:contracts": "cd contracts && forge build",
+    "test": "node --test",
+    "test:contracts": "cd contracts && forge test"
+  }
+}

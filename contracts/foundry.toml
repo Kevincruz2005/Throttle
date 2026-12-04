@@ -1,0 +1,14 @@
+[profile.default]
+src = "src"
+out = "out"
+test = "test"
+script = "script"
+libs = ["lib", "../node_modules"]
+auto_detect_solc = true # Throttle ^0.8.26; MandateAccount must be 0.8.35 (Bloxchain pin)
+evm_version = "cancun"  # transient storage in the hook
+
+[rpc_endpoints]
+sepolia = "${SEPOLIA_RPC_URL}"
+
+[etherscan]
+sepolia = { key = "${ETHERSCAN_API_KEY}", chain = 11155111 }
