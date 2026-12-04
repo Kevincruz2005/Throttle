@@ -129,6 +129,76 @@
     "directTransfer": {
       "tx": "0x030d3e10515701cb75b0a244b009d3296331ef64ef144bcbbf7c639ebf4047bd",
       "gasUsed": "99224"
+    },
+    "slicerAccount": {
+      "address": "0x9Ff6E37D75AE8F654242BC0efE0f043b41045618",
+      "tx": "0xae0eb4b53237154473c6e8181d5fad5dfd1c99a60b4de1abab811c68bfc730c2",
+      "gasUsed": "76738279"
+    },
+    "slicerRegister": {
+      "tx": "0x8e3a0e1ca0c9fd13bf0f9192d4b24900e82d8640ce199d506b6a54c1f3a7ae9e",
+      "gasUsed": "17701875"
+    },
+    "slicerGrant": {
+      "tx": "0x6880766c85ed1c95cfc4c5bc88a4487339261c825572bcf3570b4efad1005794",
+      "gasUsed": "23935378"
+    },
+    "slicerTokens": {
+      "txs": [
+        "0x1e26ba9b2f6a13dcbfdb10012c16ab7115ed6a968170ac64ea8d5b57aae44cf1",
+        "0xa8e0ac454cd05dd7a42875f7c49fcc2ccfb71a1c7821a4e80f344a3ad3dc4f8f"
+      ]
+    },
+    "slicerApprovetUSD": {
+      "tx": "0x613bfb1e4565abe6123ff3b3a433fa567954ba64b543265c8a4f83fbacb77cb8",
+      "gasUsed": "1627750"
+    },
+    "slicerApprovetWETH": {
+      "tx": "0x802ff64a3f685cc5ebd8d07c221b0afe3fe98cc57b80d69681e4ddb9fe83f66e",
+      "gasUsed": "1627776"
+    },
+    "slicerConsent": {
+      "tx": "0xd27def51e3b91a3a2f48e3a456d2da46d07664ba2e7cb616228f8bb62d79f8b9",
+      "gasUsed": "1517830"
+    },
+    "slicerEnroll": {
+      "tx": "0x2052ee51794c4ae05bdd017948e60f04ec8cf08953a3f53854387cb8ab22c3ae",
+      "gasUsed": "1991351"
+    },
+    "llmAccount": {
+      "address": "0x46fd58BD9F7905F5ED3d4fa0c783Af66810C1b49",
+      "tx": "0xed3d97cb1d22331b851736f69dd4865eed4cbcd5e9026cd92996157c2e332e79",
+      "gasUsed": "76738279"
+    },
+    "llmRegister": {
+      "tx": "0xd298b5d44f4cab052ae82750af3522c21fc4f913c762436fe7e321c06f3f5ccf",
+      "gasUsed": "17701887"
+    },
+    "llmGrant": {
+      "tx": "0x7eafe442509d11e96392bd4d4740f2cc584c04362c4365ee4deeaca2786c7d96",
+      "gasUsed": "23935378"
+    },
+    "llmTokens": {
+      "txs": [
+        "0x6b4b07090ed3cf08f440fe8d959c8cb04b78fab27e9dbb466396d6343085079f",
+        "0x83529324ec352d8845ae907b5d61d752a51b12f8169c60d95374459430c2189f"
+      ]
+    },
+    "llmApprovetUSD": {
+      "tx": "0x7c2c16f22d093875b1f8d10dcde8835b5e31034208a7181724861ab026ab1527",
+      "gasUsed": "1627776"
+    },
+    "llmApprovetWETH": {
+      "tx": "0xd4f743bf864fd8116e8dfa265e82f4c2388a0f31802797bce15cb344f58e24ba",
+      "gasUsed": "1627776"
+    },
+    "llmConsent": {
+      "tx": "0x5e383c36a3f3e81b97dfd2bff79d7bbced3f715ca7d8418ff24e6a6794d36f4e",
+      "gasUsed": "1517842"
+    },
+    "llmEnroll": {
+      "tx": "0xa755e6357ceac5fe500d1e942bc6a966b299bdc9986073766d0ce1e8f76a30b1",
+      "gasUsed": "1991389"
     }
   }
 }
