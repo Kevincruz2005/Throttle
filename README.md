@@ -39,6 +39,7 @@ Live site: https://throttle-ruddy.vercel.app
 ### Uniswap v4
 - **Hook as a market-fault detector.** `_beforeSwap` (`ThrottleHook.sol:64`) refuses with `SpotDeviatesFromTwap` when spot is more than `devBps` ticks from the hook's own TWAP (`twapTick`, `ThrottleHook.sol:120`); `_afterSwap` (`ThrottleHook.sol:96`) refuses with `ImpactExceeded` when a single swap moves the price more than `maxImpactBps`.
 - **The gate swaps through `PoolManager.unlock`** (`ThrottleGate.sol:303`, callback `:364`) inside a `try`, and `_classify` (`ThrottleGate.sol:430`) unwraps v4's `WrappedError` to decide market vs agent fault. Market faults refund the input and charge no strike (`_marketFault`, `:421`).
+- **The pool as TCP's router** (`contracts/src/ThrottleRouterHook.sol`, mandate 3). On a dynamic-fee pool the hook returns a fee with `OVERRIDE_FEE_FLAG` on every swap: swaps that push the price away from the TWAP pay more, scaled by the deviation and by how far the price already moved this block; a clean agent trading the price back pays half the base fee. Agent flow is capped at 100 ticks of movement per block and refused with the existing `ImpactExceeded`, so the deployed gate treats it as a market fault. `congestion(key)` exposes the current price of congestion, and every swap emits `SwapPriced` (pre/post tick, TWAP, fee, block usage). Agents quote with the V4 Quoter, which prices them as public flow, so their minimum output is conservative.
 - **Live on Sepolia:** an outside wallet pushed the price 201 ticks from the TWAP through the official `PoolSwapTest`; the steady agent's next swap was refused `SPOT_DEVIATES / MARKET_FAULT` with no strike and no window change, then the price was restored. See [Live proofs](#live-proofs-on-sepolia).
 
 ### Bloxchain Protocol
@@ -50,6 +51,7 @@ Live site: https://throttle-ruddy.vercel.app
 - **Live records, not static text.** `ThrottleResolver` (`resolve`, `ThrottleResolver.sol:68`) answers `throttle.window`, `throttle.status`, `throttle.agentFaults`, `throttle.worstCaseLoss` and more for `steady.throttle-kevin.eth`, `slicer.throttle-kevin.eth`, `llm.throttle-kevin.eth` and `mandate-1.throttle-kevin.eth` straight from gate state, on ENSv2 Sepolia.
 - **Agent identity.** Each agent is registered in ERC-8004 (agent ids 11598, 11599, 11600) and linked to its ENS name with an ENSIP-25 `agent-registration` record; its web endpoint is published as an ENSIP-26 `agent-endpoint[web]` record.
 - **Outside agents use names.** The MCP server's `read_mandate` and `status` tools take an ENS name and resolve everything else.
+- **ENS is the fleet's control plane.** The principal writes fleet policy as text records on `mandate-1.throttle-kevin.eth` (`throttle.policy.maxAgentFaults`, `hireMinWindow`, `hireIfSuspended`, `maxFleet`, and the `throttle.fleet` list; `scripts/ens-policy.js`). The steward (`agent/steward.js`) reads the policy and every agent's live records only through the Universal Resolver and decides keep, prune or hire, naming the record behind each decision. Change one record and the decisions change. The launcher's "Check agent by ENS name" applies the same rule before hiring, which refuses suspended agents (the gate's portability does not check suspension). Today the steward decides: steady keep, slicer keep, llm prune (suspended).
 
 ## Live proofs on Sepolia
 
@@ -62,12 +64,15 @@ Live site: https://throttle-ruddy.vercel.app
 | Next agent swap refused `SPOT_DEVIATES / MARKET_FAULT`, no strike | [`0x297d9173…`](https://sepolia.etherscan.io/tx/0x297d91736e5083992f2da3af9302aa1f207240ce68b948ae6a1d699844dc2b3b) |
 | Agent requests a 150 tUSD trade above its window: held, nothing moves | [`0x8d15d012…`](https://sepolia.etherscan.io/tx/0x8d15d012839d8dbb325279f8ecc37590d7b9d0532779d4cb32666ca883210ac2) |
 | Owner cancels the held trade (meta-tx, relayed); status `CANCELLED` | [`0x5645c42a…`](https://sepolia.etherscan.io/tx/0x5645c42a4f1b167a3d359032163c736a10683aa403375bef59a9adab1b7a7d2e) |
+| Mandate 3 created on the router pool, accepting mandate 1's record | [`0xd030cdcc…`](https://sepolia.etherscan.io/tx/0xd030cdccc33fc5ac09f56cd9ca6730385684d6d6daaeef4806b50ccb03d1e3c7) |
+| Steady swaps on the router pool; the hook prices it (`SwapPriced`, 3000 pips) | [`0xf5ba98de…`](https://sepolia.etherscan.io/tx/0xf5ba98de31fa57aeaf3139e09a9f3be408ba98ed4f60b269526da70e34b8b5de) |
+| Fleet policy written to ENS (`throttle.policy.maxAgentFaults`) | [`0x8d20069d…`](https://sepolia.etherscan.io/tx/0x8d20069d032e88fd8572b5e917de227d0b2231d9ebc79218cc006b0bf3e2d2cb) |
 | Ceiling raise requested behind a 24 h time lock | [`0xdab9e28c…`](https://sepolia.etherscan.io/tx/0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b) |
 | Early approve of that raise, mined and reverted `BeforeReleaseTime` | [`0x1cba2c4b…`](https://sepolia.etherscan.io/tx/0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37) |
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
 | Steady enrolled there with earned trust (S = half its best window) | [`0x4f1c7521…`](https://sepolia.etherscan.io/tx/0x4f1c752176da7dab701eada22f236327a6a1afca9c747fc033fd7af3ec15513e) |
 
-Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`. All addresses and transactions: `deployments/sepolia.json`.
+Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`. All addresses and transactions: `deployments/sepolia.json`.
 
 ## Evidence: adaptive window vs a fixed cap
 
@@ -98,7 +103,7 @@ The attacker received nothing. The largest net loss in one attempt was 0.151 tUS
 240 seeded episodes: every agent oversize was labelled an agent fault, every outside price push a market fault, every normal swap filled. One known mislabel is listed in [Limits](#limits).
 
 ### Router pool: congestion fee vs a static fee (`contracts/test/experiments/CongestionFee.t.sol`)
-`ThrottleRouterHook` prices congestion on a dynamic-fee pool (fee rises with deviation from the TWAP and with this block's movement; clean agents restoring the price pay half the base fee; gate flow is capped at 100 ticks per block). Against the static 0.30% pool with the same liquidity:
+`ThrottleRouterHook` (live on Sepolia as mandate 3's pool) prices congestion on a dynamic-fee pool (fee rises with deviation from the TWAP and with this block's movement; clean agents restoring the price pay half the base fee; gate flow is capped at 100 ticks per block). Against the static 0.30% pool with the same liquidity:
 
 | | Static | Router |
 |---|---|---|
