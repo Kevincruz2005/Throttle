@@ -149,6 +149,23 @@ export async function approveTimeLock(from, account, txId) {
   return { hash, gasUsed: receipt.gasUsed };
 }
 
+/** Signer signs a SIGN_META_APPROVE meta-tx for the existing pending `txId` (handler: approveTimeLockExecutionWithMetaTx). */
+export async function signMetaApprove(signer, account, txId) {
+  const { publicClient, chain } = signer;
+  const deadline = (await publicClient.getBlock()).timestamp + 3600n; // ABSOLUTE ts, as signMeta
+  const params = MetaTransactionBuilder.createMetaTxParams(account, GCS.APPROVE_TIMELOCK_EXECUTION_META_SELECTOR, TxAction.SIGN_META_APPROVE, deadline, 0n, signer.address, BigInt(chain.id));
+  const s = new MetaTransactionSigner(publicClient, signer.walletClient, account, chain);
+  return s.signMetaTransactionWithWallet(await s.createUnsignedMetaTransactionForExisting(txId, params));
+}
+
+/** Broadcaster submits the signed meta-approve. Mines even if the inner call fails (tx status FAILED): caller reads the status. */
+export async function broadcastMetaApprove(relayer, account, signed) {
+  const g = new GuardController(relayer.publicClient, relayer.walletClient, account, relayer.chain);
+  const { hash } = await g.approveTimeLockExecutionWithMetaTx(signed, { from: relayer.address, gas: SEND_GAS });
+  const receipt = await relayer.publicClient.waitForTransactionReceipt({ hash });
+  return { hash, gasUsed: receipt.gasUsed, receipt };
+}
+
 /** Agent side only: sign a call to `target.selector` through `account` (signer nonce read from chain). */
 export const signAgentCall = (agent, account, { target, selector, params = '0x', operationType = pingOpType, gasLimit = 200000n }) =>
   signMeta(agent, account, {
