@@ -86,6 +86,9 @@ contract ThrottleGate is IUnlockCallback {
     uint256 public mandateCount;
     mapping(uint256 => Mandate) internal _mandates;
     mapping(uint256 => mapping(address => Seat)) internal _seats;
+    mapping(uint256 => mapping(uint256 => bool)) public acceptFrom;
+    mapping(uint256 => uint256[]) internal _issuers; // bounded; removal clears the flag, the id stays listed
+    uint256 internal constant MAX_ISSUERS = 8;
 
     error NotAdmin();
     error NotEnrolled();
@@ -96,6 +99,10 @@ contract ThrottleGate is IUnlockCallback {
     error AlreadyEnrolled();
     error NotSuspended();
     error ZeroAmount();
+    error SuspendedSeat();
+    error Expired();
+    error OverCeiling();
+    error TooManyIssuers();
 
     event MandateCreated(uint256 indexed mandateId, address indexed admin);
     event Filled(
@@ -113,6 +120,9 @@ contract ThrottleGate is IUnlockCallback {
         uint256 indexed mandateId, address indexed account, uint128 oldW, uint128 newW, uint128 S, string why
     );
     event Suspended(uint256 indexed mandateId, address indexed account);
+    event CeilingSet(uint256 indexed mandateId, uint128 oldCeiling, uint128 newCeiling);
+    event AcceptFromSet(uint256 indexed mandateId, uint256 indexed issuer, bool ok);
+    event Escalated(uint256 indexed mandateId, address indexed account, uint256 amountIn, uint256 amountOut);
     event UnknownRevert(uint256 indexed mandateId, address indexed account, bytes4 selector);
 
     struct Ctx {
@@ -182,7 +192,7 @@ contract ThrottleGate is IUnlockCallback {
             active: true,
             suspended: false,
             W: F,
-            S: F,
+            S: _earnedS(id, m, account),
             used: 0,
             epochStart: uint64(block.timestamp),
             credited: 0,
@@ -196,7 +206,46 @@ contract ThrottleGate is IUnlockCallback {
             marketFaults: 0,
             minDev: WindowMath.NO_MIN
         });
-        emit WindowChanged(id, account, 0, F, F, "enroll");
+        emit WindowChanged(id, account, 0, F, _seats[id][account].S, "enroll");
+    }
+
+    /// @dev The 24 h delay is enforced by the admin's Bloxchain time-lock path, not here.
+    function setCeiling(uint256 id, uint128 c) external onlyAdmin(id) {
+        Mandate storage m = _mandates[id];
+        if (c < m.floor) revert BadConfig();
+        emit CeilingSet(id, m.ceiling, c);
+        m.ceiling = c; // a W above a lowered ceiling stays; growth just stops
+    }
+
+    function setAcceptFrom(uint256 id, uint256 issuer, bool ok) external onlyAdmin(id) {
+        if (ok && !acceptFrom[id][issuer]) {
+            uint256[] storage l = _issuers[id];
+            bool listed;
+            for (uint256 i; i < l.length; ++i) {
+                if (l[i] == issuer) listed = true;
+            }
+            if (!listed) {
+                if (l.length >= MAX_ISSUERS) revert TooManyIssuers();
+                l.push(issuer);
+            }
+        }
+        acceptFrom[id][issuer] = ok;
+        emit AcceptFromSet(id, issuer, ok);
+    }
+
+    /// @dev Portability: S = max(F, min(C, half the best maxW the account earned on an accepted mandate)).
+    function _earnedS(uint256 id, Mandate storage m, address account) internal view returns (uint128) {
+        uint256[] storage l = _issuers[id];
+        uint256 best;
+        for (uint256 i; i < l.length; ++i) {
+            uint256 is_ = l[i];
+            if (!acceptFrom[id][is_] || is_ == id || is_ > mandateCount) continue;
+            uint256 w = _seats[is_][account].maxW;
+            if (w > best) best = w;
+        }
+        uint256 h = best / 2;
+        if (h > m.ceiling) h = m.ceiling;
+        return h > m.floor ? uint128(h) : m.floor;
     }
 
     function pause(uint256 id, address account) external onlyAdmin(id) {
@@ -269,6 +318,34 @@ contract ThrottleGate is IUnlockCallback {
             _marketFault(c, m, s, err);
             return (false, 0);
         }
+    }
+
+    /// @notice Escalated swap: no window, cooldown, credit or penalty; bounded by the ceiling. Only reachable through the
+    /// owner-approved path because the account's Bloxchain permissions gate this selector, not the gate.
+    function swapEscalated(uint256 id, bool zeroForOne, uint128 amountIn, uint128 minOut, uint64 deadline)
+        external
+        returns (uint256 amountOut)
+    {
+        Mandate storage m = _mandates[id];
+        Seat storage s = _seats[id][msg.sender];
+        if (!s.active) revert NotEnrolled();
+        if (s.suspended) revert SuspendedSeat();
+        if (amountIn == 0) revert ZeroAmount();
+        if (block.timestamp > deadline) revert Expired();
+        Ctx memory c = Ctx(id, msg.sender, zeroForOne, amountIn, _valuationPrice(m.pool), 0);
+        if (_value(c, amountIn) > m.ceiling) revert OverCeiling();
+
+        IERC20(_token(m, zeroForOne)).safeTransferFrom(msg.sender, address(this), amountIn);
+        s.lastBlock = uint64(block.number);
+        // no try: a hook or market revert reverts everything, including the transfer
+        bytes memory res = poolManager.unlock(abi.encode(id, msg.sender, zeroForOne, amountIn, minOut));
+        uint256 used;
+        uint256 impact;
+        (used, amountOut, impact) = abi.decode(res, (uint256, uint256, uint256));
+        if (used < amountIn) IERC20(_token(m, zeroForOne)).safeTransfer(msg.sender, amountIn - used);
+        s.fills++;
+        emit Filled(id, msg.sender, used, amountOut, uint16(impact > m.maxImpactBps ? m.maxImpactBps : impact), 0);
+        emit Escalated(id, msg.sender, used, amountOut);
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {

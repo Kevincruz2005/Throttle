@@ -135,6 +135,39 @@ contract GateHandler is Test {
         } catch {}
     }
 
+    function setCeiling(uint256 c) external track {
+        vm.prank(admin);
+        gate.setCeiling(mid, uint128(bound(c, floorW, 8e15)));
+    }
+
+    /// @dev escalation may exceed the window but must leave W, S, used, credited and strikes alone and leave no dust in the gate
+    function escalate(uint256 a, bool zfo, uint256 size) external track {
+        if (enrolledList.length == 0) return;
+        address who = enrolledList[a % enrolledList.length];
+        vm.roll(block.number + 1);
+        vm.warp(block.timestamp + 1);
+        gate.poke(mid, who);
+        Seat memory p = gate.seatOf(mid, who);
+        uint256 bal = zfo ? tUSD.balanceOf(who) : tWETH.balanceOf(who);
+        uint256 amt = bound(size, 1, 12e14);
+        if (amt > bal) return;
+        vm.prank(who);
+        try gate.swapEscalated(mid, zfo, uint128(amt), 0, uint64(block.timestamp + 1000)) {
+            count["escalated"]++;
+            Seat memory n = gate.seatOf(mid, who);
+            if (n.W != p.W || n.S != p.S || n.used != p.used || n.credited != p.credited || n.strikes != p.strikes) {
+                _bad("escalation changed the window state");
+            }
+            if (n.qualityAcc != p.qualityAcc || n.minDev != p.minDev || n.agentFaults != p.agentFaults) {
+                _bad("escalation changed credit state");
+            }
+        } catch (bytes memory err) {
+            // legitimate: suspended, over ceiling, or a hook/market revert; nothing may have moved
+            if (tUSD.balanceOf(address(gate)) != 0 || tWETH.balanceOf(address(gate)) != 0) _bad("gate holds tokens");
+            if (bytes4(err) == ThrottleGate.NotPoolManager.selector) _bad("unexpected revert");
+        }
+    }
+
     struct Pre {
         Seat s;
         uint256 aUsd;
@@ -260,7 +293,9 @@ contract GateInvariantTest is StdInvariant, GateBase {
         vm.stopPrank();
         targetContract(address(handler));
         // swaps and time dominate; admin actions are rarer so seats are not always suspended
-        bytes4[] memory sels = new bytes4[](14);
+        bytes4[] memory sels = new bytes4[](16);
+        sels[14] = GateHandler.escalate.selector;
+        sels[15] = GateHandler.setCeiling.selector;
         for (uint256 i; i < 7; ++i) sels[i] = GateHandler.swap.selector;
         sels[7] = GateHandler.warp.selector;
         sels[8] = GateHandler.warp.selector;
@@ -313,6 +348,7 @@ contract GateInvariantTest is StdInvariant, GateBase {
         emit log_named_uint("SPOT_DEVIATES", handler.count("SPOT_DEVIATES"));
         emit log_named_uint("IMPACT_EXCEEDED", handler.count("IMPACT_EXCEEDED"));
         emit log_named_uint("MIN_OUT", handler.count("MIN_OUT"));
+        emit log_named_uint("escalated", handler.count("escalated"));
         emit log_named_uint("pause", handler.count("pause"));
         emit log_named_uint("reinstate", handler.count("reinstate"));
         emit log_named_uint("enroll FleetFull", handler.count("enroll FleetFull"));
