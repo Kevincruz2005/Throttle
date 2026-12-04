@@ -323,6 +323,30 @@
           "0x5c12f0a0eff4de6f3598810943900a1232842572"
         ]
       }
+    },
+    "agentUri_steady": {
+      "tx": "0x2f28ea898a68d48d81d7dbf49a9eefcbddb9902937abf8c735cb98a061fbc2d9",
+      "gasUsed": "66251"
+    },
+    "webEndpoint_steady": {
+      "tx": "0x58b76050fe5ef9bb6ca8fd3b2bb9db534d30375003244b41a04b379c74a4c712",
+      "gasUsed": "482331"
+    },
+    "agentUri_slicer": {
+      "tx": "0xb702bee3b12aa60648756c5dd9e3097d3f631ac757319e16cafcc3947c871aed",
+      "gasUsed": "66251"
+    },
+    "webEndpoint_slicer": {
+      "tx": "0x3e983ef10ae82e0d517b9054616fc74ed3929907e5d3332fb8f403e7e7b377b6",
+      "gasUsed": "482331"
+    },
+    "agentUri_llm": {
+      "tx": "0x6e52a9f15a721c6b4a3db73e662db9232b1cfd02ac9151fb3bc6be5dee38c848",
+      "gasUsed": "66215"
+    },
+    "webEndpoint_llm": {
+      "tx": "0xbd4db4de5d27205f7d02fdb513617d63a8c2d2490ccb0c34d583375144a3c7c7",
+      "gasUsed": "371755"
     }
   },
   "ens": {
