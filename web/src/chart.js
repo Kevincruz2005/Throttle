@@ -26,7 +26,7 @@ export async function startChart(pub, cfg, els) {
   };
   const chart = new Chart(els.canvas, { type: 'line', data: { datasets: [] }, options: {
     animation: false, maintainAspectRatio: false, parsing: false,
-    scales: { x: { type: 'linear', ticks: { callback: (v) => new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } }, y: { title: { display: true, text: 'window W (raw token units)' }, beginAtZero: true } },
+    scales: { x: { type: 'linear', ticks: { callback: (v) => new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } }, y: { title: { display: true, text: 'window W (tUSD)' }, ticks: { callback: (v) => (v / 1e6).toLocaleString() }, beginAtZero: true } },
     plugins: { tooltip: { callbacks: { title: (i) => new Date(i[0].parsed.x).toLocaleString() } } },
   } });
 
@@ -53,7 +53,8 @@ export async function startChart(pub, cfg, els) {
         borderDash: susp ? [6, 4] : [], pointRadius: (c) => (marks.includes(c.raw?.x) ? 7 : 2), pointStyle: (c) => (marks.includes(c.raw?.x) ? 'crossRot' : 'circle') };
     });
     const flat = (label, y, color) => ({ label, data: [{ x: t0, y }, { x: now, y }], borderColor: color, borderDash: [2, 3], pointRadius: 0 });
-    chart.data.datasets = [...ds, flat(`fleet capacity K = ${K.toLocaleString()}`, K, '#16181d'), flat(`capacityUsed = ${used.toLocaleString()}`, used, '#667')];
+    // K (in the status line) is far above today's windows; drawing it would flatten every sawtooth
+    chart.data.datasets = [...ds, flat(`capacityUsed = ${(Number(used) / 1e6).toLocaleString()} tUSD`, used, '#667')];
     chart.update();
     els.status.textContent = `${events.length} gate events since block ${cfg.deployBlock}; updated ${new Date().toLocaleTimeString()} (polls every 12 s). K = budget·10000/maxImpactBps; capacityUsed is the current value (no history event).`;
     els.seats.replaceChildren(...cfg.labels.map((l) => {
