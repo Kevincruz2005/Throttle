@@ -17,5 +17,12 @@
     "build:contracts": "cd contracts && forge build",
     "test": "node --test",
     "test:contracts": "cd contracts && forge test"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
+    "@uniswap/v4-core": "1.0.2",
+    "@uniswap/v4-periphery": "1.0.3",
+    "viem": "2.58.8"
   }
 }
