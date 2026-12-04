@@ -86,6 +86,9 @@ contract ThrottleGate is IUnlockCallback {
     uint256 public mandateCount;
     mapping(uint256 => Mandate) internal _mandates;
     mapping(uint256 => mapping(address => Seat)) internal _seats;
+    /// @notice The account (its Owner role on Bloxchain, never the agent key) must consent to a mandate before it can be
+    /// enrolled in it or trade under it; anyone can create a mandate, so without this a rogue one could be aimed at a victim.
+    mapping(uint256 => mapping(address => bool)) public consent;
     mapping(uint256 => mapping(uint256 => bool)) public acceptFrom;
     mapping(uint256 => uint256[]) internal _issuers; // bounded; removal clears the flag, the id stays listed
     uint256 internal constant MAX_ISSUERS = 8;
@@ -99,6 +102,7 @@ contract ThrottleGate is IUnlockCallback {
     error AlreadyEnrolled();
     error NotSuspended();
     error ZeroAmount();
+    error NoConsent();
     error SuspendedSeat();
     error Expired();
     error OverCeiling();
@@ -120,6 +124,7 @@ contract ThrottleGate is IUnlockCallback {
         uint256 indexed mandateId, address indexed account, uint128 oldW, uint128 newW, uint128 S, string why
     );
     event Suspended(uint256 indexed mandateId, address indexed account);
+    event ConsentSet(uint256 indexed mandateId, address indexed account, bool ok);
     event CeilingSet(uint256 indexed mandateId, uint128 oldCeiling, uint128 newCeiling);
     event AcceptFromSet(uint256 indexed mandateId, uint256 indexed issuer, bool ok);
     event Escalated(uint256 indexed mandateId, address indexed account, uint256 amountIn, uint256 amountOut);
@@ -181,7 +186,13 @@ contract ThrottleGate is IUnlockCallback {
         emit MandateCreated(id, msg.sender);
     }
 
+    function setConsent(uint256 id, bool ok) external {
+        consent[id][msg.sender] = ok;
+        emit ConsentSet(id, msg.sender, ok);
+    }
+
     function enroll(uint256 id, address account) external onlyAdmin(id) {
+        if (!consent[id][account]) revert NoConsent();
         Mandate storage m = _mandates[id];
         Seat storage s = _seats[id][account];
         if (s.active) revert AlreadyEnrolled();
@@ -296,6 +307,7 @@ contract ThrottleGate is IUnlockCallback {
         Mandate storage m = _mandates[id];
         Seat storage s = _seats[id][msg.sender];
         if (!s.active) revert NotEnrolled();
+        if (!consent[id][msg.sender]) revert NoConsent();
         if (amountIn == 0) revert ZeroAmount();
         _roll(id, m, s, msg.sender);
 
@@ -329,6 +341,7 @@ contract ThrottleGate is IUnlockCallback {
         Mandate storage m = _mandates[id];
         Seat storage s = _seats[id][msg.sender];
         if (!s.active) revert NotEnrolled();
+        if (!consent[id][msg.sender]) revert NoConsent();
         if (s.suspended) revert SuspendedSeat();
         if (amountIn == 0) revert ZeroAmount();
         if (block.timestamp > deadline) revert Expired();
@@ -386,18 +399,20 @@ contract ThrottleGate is IUnlockCallback {
     }
 
     function _agentFault(Ctx memory c, Mandate storage m, Seat storage s, Reason r) internal {
+        s.agentFaults++;
+        emit Refused(c.id, c.account, r, Fault.AGENT_FAULT, c.amountIn);
+        // an already suspended seat keeps its W, S and strikes: spamming must not erase the recovery memory
+        if (s.suspended) return;
         uint128 W = s.W;
         (uint128 newW, uint128 newS) = WindowMath.halve(W, m.floor);
-        if (W > 0) s.S = newS; // a paused seat (W == 0) keeps the S saved at pause
+        if (W > 0) s.S = newS;
         if (newW < W) {
             m.capacityUsed -= W - newW;
             s.W = newW;
         }
-        s.agentFaults++;
         if (s.strikes < type(uint8).max) s.strikes++;
-        emit Refused(c.id, c.account, r, Fault.AGENT_FAULT, c.amountIn);
         emit WindowChanged(c.id, c.account, W, s.W, s.S, "halve");
-        if (s.strikes >= m.strikesMax && !s.suspended) {
+        if (s.strikes >= m.strikesMax) {
             s.suspended = true;
             emit Suspended(c.id, c.account);
         }

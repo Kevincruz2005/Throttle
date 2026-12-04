@@ -111,7 +111,15 @@ abstract contract GateBase is Test, Deployers {
         m.strikesMax = 3;
     }
 
+    /// @dev consent to the (predictable) test mandate ids 1..30
+    function _consent(address who) internal {
+        vm.startPrank(who);
+        for (uint256 i = 1; i <= 30; ++i) gate.setConsent(i, true);
+        vm.stopPrank();
+    }
+
     function _fund(address who) internal {
+        _consent(who);
         tUSD.mint(who, 1e16);
         tWETH.mint(who, 1e16);
         vm.startPrank(who);
@@ -416,6 +424,73 @@ contract ThrottleGateTest is GateBase {
         assertFalse(ok);
     }
 
+    function test_suspendedSeatSpamDoesNotEraseRecoveryMemory() public {
+        _earn();
+        _next(1);
+        for (uint256 i; i < 3; ++i) {
+            _agentFaultCase(Reason.DEADLINE, true, AMT, uint64(block.timestamp - 1));
+        }
+        Seat memory a = _seat(agent);
+        assertTrue(a.suspended);
+        for (uint256 i; i < 5; ++i) {
+            _next(1);
+            _agentFaultCase(Reason.SUSPENDED, true, AMT, uint64(block.timestamp + 1));
+        }
+        Seat memory b = _seat(agent);
+        assertEq(b.W, a.W);
+        assertEq(b.S, a.S);
+        assertEq(b.strikes, a.strikes);
+        assertEq(b.agentFaults, a.agentFaults + 5);
+    }
+
+    // ------------------------------------------------------------- consent
+
+    function test_enrollNeedsConsentAndSwapNeedsItAtCallTime() public {
+        address v = makeAddr("victim");
+        vm.expectRevert(ThrottleGate.NoConsent.selector);
+        gate.enroll(mid, v);
+        vm.prank(v);
+        gate.setConsent(mid, true);
+        gate.enroll(mid, v);
+        vm.prank(agent);
+        gate.setConsent(mid, false); // the principal exits
+        Snap memory a = _snap(agent);
+        vm.prank(agent);
+        vm.expectRevert(ThrottleGate.NoConsent.selector);
+        gate.swap(mid, true, 1e14, 0, uint64(block.timestamp + 10));
+        vm.prank(agent);
+        vm.expectRevert(ThrottleGate.NoConsent.selector);
+        gate.swapEscalated(mid, true, 1e14, 0, uint64(block.timestamp + 10));
+        _assertSame(a, _snap(agent));
+        assertEq(_seat(agent).agentFaults, 0);
+        // not enrolled is checked first
+        vm.prank(makeAddr("nobody"));
+        vm.expectRevert(ThrottleGate.NotEnrolled.selector);
+        gate.swap(mid, true, 1e14, 0, uint64(block.timestamp + 10));
+    }
+
+    /// @dev regression: a rogue mandate (permissive params) must not be aimable at an account that never consented to it
+    function test_rogueMandateCannotBeAimedAtVictim() public {
+        address attacker = makeAddr("attacker");
+        Mandate memory m = _cfg(key, 50, 1e16);
+        m.maxImpactBps = 10_000;
+        m.devBps = type(uint16).max;
+        m.budget = 1e30;
+        m.floor = 1e20;
+        m.ceiling = 1e20;
+        vm.prank(attacker);
+        uint256 rogue = gate.createMandate(m);
+        // the helper consents to every test id in bulk; revoke the rogue id to model an account that consented to the real mandate only
+        vm.prank(agent);
+        gate.setConsent(rogue, false);
+        vm.prank(attacker);
+        vm.expectRevert(ThrottleGate.NoConsent.selector);
+        gate.enroll(rogue, agent);
+        vm.prank(agent);
+        vm.expectRevert(ThrottleGate.NotEnrolled.selector);
+        gate.swap(rogue, true, 5e17, 0, uint64(block.timestamp + 100));
+    }
+
     // ------------------------------------------------------------- market faults
 
     function _marketFaultCase(Reason r, bool zfo, uint256 amt, uint256 minOut) internal {
@@ -628,6 +703,7 @@ contract ThrottleGateTest is GateBase {
         mid = gate.createMandate(_cfg(key, 50, 25e14)); // K = 2.5 floors
         gate.enroll(mid, agent);
         gate.enroll(mid, agent2);
+        _consent(makeAddr("agent3"));
         vm.expectRevert(ThrottleGate.FleetFull.selector);
         gate.enroll(mid, makeAddr("agent3"));
         assertEq(gate.mandateOf(mid).capacityUsed, 2 * F);
@@ -641,6 +717,7 @@ contract ThrottleGateTest is GateBase {
         assertEq(_seat(agent2).W, F);
         // pausing frees capacity for the next enrolment
         gate.pause(mid, agent);
+        _consent(makeAddr("agent3"));
         gate.enroll(mid, makeAddr("agent3"));
         assertLe(gate.mandateOf(mid).capacityUsed, gate.capacity(mid));
     }
@@ -650,6 +727,7 @@ contract ThrottleGateTest is GateBase {
         gate.enroll(mid, agent);
         gate.pause(mid, agent);
         gate.enroll(mid, agent2);
+        _consent(makeAddr("agent3"));
         gate.enroll(mid, makeAddr("agent3"));
         vm.expectRevert(ThrottleGate.FleetFull.selector);
         gate.reinstate(mid, agent);

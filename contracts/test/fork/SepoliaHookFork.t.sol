@@ -92,6 +92,8 @@ contract SepoliaHookForkTest is Test {
         m.decayBps = 500;
         m.strikesMax = 3;
         mid = gate.createMandate(m);
+        vm.prank(agent);
+        gate.setConsent(mid, true);
         gate.enroll(mid, agent);
         tUSD.mint(agent, 1e16);
         tWETH.mint(agent, 1e16);

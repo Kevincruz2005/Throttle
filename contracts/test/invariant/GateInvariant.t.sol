@@ -82,7 +82,7 @@ contract GateHandler is Test {
 
     function enroll(uint256 a) external track {
         address who = agents[a % agents.length];
-        if (enrolled[who]) return;
+        if (enrolled[who] || !gate.consent(mid, who)) return;
         vm.prank(admin);
         try gate.enroll(mid, who) {
             enrolled[who] = true;
@@ -135,6 +135,34 @@ contract GateHandler is Test {
         } catch {}
     }
 
+    /// @dev the principal revokes or restores consent; while revoked, trading must revert and change nothing
+    function toggleConsent(uint256 a, bool ok) external track {
+        if (enrolledList.length == 0) return;
+        address who = enrolledList[a % enrolledList.length];
+        vm.prank(who);
+        gate.setConsent(mid, ok);
+        if (ok) return;
+        Seat memory p = gate.seatOf(mid, who);
+        uint256 u = tUSD.balanceOf(who);
+        uint256 w = tWETH.balanceOf(who);
+        vm.startPrank(who);
+        try gate.swap(mid, true, 1e12, 0, uint64(block.timestamp + 10)) {
+            _bad("swap without consent");
+        } catch (bytes memory e) {
+            if (bytes4(e) != ThrottleGate.NoConsent.selector) _bad("swap without consent: wrong revert");
+        }
+        try gate.swapEscalated(mid, true, 1e12, 0, uint64(block.timestamp + 10)) {
+            _bad("escalation without consent");
+        } catch {}
+        vm.stopPrank();
+        Seat memory n = gate.seatOf(mid, who);
+        if (n.W != p.W || n.agentFaults != p.agentFaults || n.fills != p.fills || n.lastBlock != p.lastBlock) {
+            _bad("no-consent call changed the seat");
+        }
+        if (tUSD.balanceOf(who) != u || tWETH.balanceOf(who) != w) _bad("no-consent call moved tokens");
+        count["no consent"]++;
+    }
+
     function setCeiling(uint256 c) external track {
         vm.prank(admin);
         gate.setCeiling(mid, uint128(bound(c, floorW, 8e15)));
@@ -148,6 +176,7 @@ contract GateHandler is Test {
         vm.warp(block.timestamp + 1);
         gate.poke(mid, who);
         Seat memory p = gate.seatOf(mid, who);
+        if (!gate.consent(mid, who)) return;
         uint256 bal = zfo ? tUSD.balanceOf(who) : tWETH.balanceOf(who);
         uint256 amt = bound(size, 1, 12e14);
         if (amt > bal) return;
@@ -183,6 +212,7 @@ contract GateHandler is Test {
             vm.roll(block.number + 1); // mode 7 stays in the block: cooldown if the agent already traded
             vm.warp(block.timestamp + 1);
         }
+        if (!gate.consent(mid, who)) return;
         gate.poke(mid, who); // roll the epoch first so "before" already includes decay
         Pre memory p = Pre(gate.seatOf(mid, who), tUSD.balanceOf(who), tWETH.balanceOf(who));
         uint256 bal = zfo ? p.aUsd : p.aWeth;
@@ -236,7 +266,11 @@ contract GateHandler is Test {
             count[_name(reason)]++;
             if (tUSD.balanceOf(who) != p.aUsd || tWETH.balanceOf(who) != p.aWeth) _bad("agent fault moved tokens");
             uint128 cap = p.s.W / 2 > floorW ? p.s.W / 2 : floorW;
-            if (p.s.W == 0 ? n.W != 0 : n.W > cap) _bad("agent fault left W above max(F, W/2)");
+            if (p.s.suspended) {
+                if (n.W != p.s.W || n.S != p.s.S || n.strikes != p.s.strikes) _bad("fault on a suspended seat changed W, S or strikes");
+            } else if (n.W > cap) {
+                _bad("agent fault left W above max(F, W/2)");
+            }
             if (n.agentFaults != p.s.agentFaults + 1 || n.fills != p.s.fills) _bad("agent fault accounting");
         } else if (fault == Fault.MARKET_FAULT) {
             count["market fault"]++;
@@ -293,7 +327,8 @@ contract GateInvariantTest is StdInvariant, GateBase {
         vm.stopPrank();
         targetContract(address(handler));
         // swaps and time dominate; admin actions are rarer so seats are not always suspended
-        bytes4[] memory sels = new bytes4[](16);
+        bytes4[] memory sels = new bytes4[](17);
+        sels[16] = GateHandler.toggleConsent.selector;
         sels[14] = GateHandler.escalate.selector;
         sels[15] = GateHandler.setCeiling.selector;
         for (uint256 i; i < 7; ++i) sels[i] = GateHandler.swap.selector;
@@ -349,6 +384,7 @@ contract GateInvariantTest is StdInvariant, GateBase {
         emit log_named_uint("IMPACT_EXCEEDED", handler.count("IMPACT_EXCEEDED"));
         emit log_named_uint("MIN_OUT", handler.count("MIN_OUT"));
         emit log_named_uint("escalated", handler.count("escalated"));
+        emit log_named_uint("no consent", handler.count("no consent"));
         emit log_named_uint("pause", handler.count("pause"));
         emit log_named_uint("reinstate", handler.count("reinstate"));
         emit log_named_uint("enroll FleetFull", handler.count("enroll FleetFull"));
