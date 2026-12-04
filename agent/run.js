@@ -49,6 +49,7 @@ async function decide(a) {
   const p = a.propose(s);
   if (!p) return log({ agent: a.name, idle: true, W: s.seat.W, used: s.seat.used });
   const minOut = minOutFrom(await quote(pub, { poolKey: pool, ...p }), 50);
+  if (minOut === 0n) return log({ agent: a.name, proposal: p, skipped: 'quote is 0: the swap would give its input away' });
   const proposal = { ...p, minOut, deadline: s.block.timestamp + 300n };
   const check = precheck(s, proposal);
   log({ agent: a.name, proposal, check });
