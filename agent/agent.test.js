@@ -141,6 +141,9 @@ test('twapSlicer: min of slice, remainder and window; waits and finishes', () =>
   assert.deepEqual(twapSlicer(s, cfg, { doneIn: 0n, lastTs: 1040n }), { zeroForOne: true, amountIn: 30_000_000n });
   s.seat.used = 185_000_000n; // 15 left in the window
   assert.equal(twapSlicer(s, cfg).amountIn, 15_000_000n);
+  s.seat.used = s.seat.W - 1n; // 1 base unit left: dust waits for the next epoch (seen live: value rounded to 0, repeated)
+  assert.equal(twapSlicer(s, cfg), null);
+  assert.equal(twapSlicer(s, { ...cfg, zeroForOne: false, totalIn: 10n ** 16n, sliceIn: 5n * 10n ** 15n }), null);
 });
 
 test('minOutFrom', () => assert.equal(minOutFrom(10_000n, 50), 9950n));

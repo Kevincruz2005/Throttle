@@ -1,4 +1,6 @@
-import { roll, valuationSqrtP, toNumeraire, fromNumeraire, predictSwap } from './precheck.js';
+import { roll, valuationSqrtP, toNumeraire, fromNumeraire, predictSwap, valueOf } from './precheck.js';
+
+const MIN_SLICE_USD = 1_000_000n; // 1 tUSD
 
 const min = (...xs) => xs.reduce((a, b) => (b < a ? b : a));
 const availWindow = (s) => {
@@ -41,5 +43,7 @@ export function twapSlicer(state, { zeroForOne, totalIn, sliceIn, intervalSec },
   const left = totalIn - progress.doneIn;
   if (left <= 0n || state.block.timestamp < progress.lastTs + intervalSec) return null;
   const amountIn = min(sliceIn, left, toInput(state, zeroForOne, availWindow(state)));
+  // a window-cut slice worth < 1 tUSD waits for the next epoch: its value can round to 0 and never use up the window
+  if (amountIn < min(sliceIn, left) && valueOf(state, zeroForOne, amountIn) < MIN_SLICE_USD) return null;
   return amountIn === 0n ? null : { zeroForOne, amountIn };
 }
