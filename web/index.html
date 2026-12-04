@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Throttle</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header>
+    <h1>Throttle</h1>
+    <nav>
+      <a href="#verify">Verifier</a>
+      <a href="#chart">Live chart</a>
+      <a href="#owner" class="soon" title="coming soon">Owner console</a>
+      <a href="#launcher" class="soon" title="coming soon">Launcher</a>
+    </nav>
+  </header>
+  <p class="disclosure">Sepolia testnet · test tokens with no value · team-seeded pool · team-run agents</p>
+  <main>
+    <section id="verify">
+      <h2>Verify an agent name</h2>
+      <p class="muted">Resolves live through the ENS Universal Resolver, then checks every claim against the chain, not against the records.</p>
+      <form id="vform">
+        <input id="vname" aria-label="ENS name" autocomplete="off" spellcheck="false">
+        <input id="vid" aria-label="Optional ERC-8004 agentId" placeholder="agentId (optional)" size="14" inputmode="numeric">
+        <button>Verify</button>
+      </form>
+      <div id="vout"></div>
+    </section>
+    <section id="chart">
+      <h2>Window per agent</h2>
+      <p class="muted" id="cstatus">Loading gate history…</p>
+      <div class="chartbox"><canvas id="wchart"></canvas></div>
+      <div id="cseats"></div>
+    </section>
+    <section id="owner" class="soon"><h2>Owner console</h2><p class="muted">Coming soon.</p></section>
+    <section id="launcher" class="soon"><h2>Launcher</h2><p class="muted">Coming soon.</p></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

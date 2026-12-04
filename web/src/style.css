@@ -1,0 +1,19 @@
+:root { --fg:#16181d; --muted:#667; --line:#dde1e8; --ok:#157a3d; --bad:#b3261e; --warn:#9a6700; --bg:#fafbfc; font-family: system-ui, sans-serif; }
+body { margin:0; color:var(--fg); background:var(--bg); }
+header { display:flex; gap:2rem; align-items:baseline; padding:1rem 1.5rem; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+h1 { margin:0; font-size:1.3rem; } h2 { margin:0 0 .4rem; font-size:1.1rem; }
+nav a { margin-right:1rem; color:var(--fg); text-decoration:none; } nav a.soon, section.soon { color:var(--muted); }
+.disclosure { margin:0; padding:.5rem 1.5rem; background:#fff7e0; border-bottom:1px solid #ecd9a0; font-size:.85rem; }
+main { max-width:60rem; margin:0 auto; padding:1rem 1.5rem 4rem; }
+section { margin:2rem 0; }
+.muted { color:var(--muted); font-size:.9rem; }
+form { display:flex; gap:.5rem; flex-wrap:wrap; margin:.8rem 0; }
+input { padding:.5rem; border:1px solid var(--line); border-radius:6px; font:inherit; } #vname { flex:1; min-width:16rem; }
+button { padding:.5rem 1rem; border:0; border-radius:6px; background:var(--fg); color:#fff; font:inherit; cursor:pointer; }
+.banner { padding:.7rem 1rem; border-radius:6px; font-weight:600; margin:.8rem 0; } .banner.ok { background:#e5f5ea; color:var(--ok); } .banner.no { background:#fde8e6; color:var(--bad); }
+.check { display:grid; grid-template-columns:1.6rem 1fr; padding:.35rem 0; border-bottom:1px solid var(--line); }
+.pass .m { color:var(--ok); } .fail .m { color:var(--bad); } .warn .m { color:var(--warn); } .na .m { color:var(--muted); }
+.check small { display:block; color:var(--muted); word-break:break-word; }
+dl { display:grid; grid-template-columns:max-content 1fr; gap:.2rem 1rem; font-size:.88rem; } dt { color:var(--muted); } dd { margin:0; word-break:break-all; font-family:ui-monospace,monospace; }
+.chartbox { position:relative; height:22rem; } #cseats { display:flex; gap:1rem; flex-wrap:wrap; margin-top:.8rem; }
+.seat { border:1px solid var(--line); border-radius:6px; padding:.5rem .8rem; font-size:.88rem; } .seat.susp { border-color:var(--bad); color:var(--bad); }
