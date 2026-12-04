@@ -1,5 +1,5 @@
 // Pure helpers (no network): unit-tested in test/lib.test.js.
-import { encodeAbiParameters, keccak256 } from 'viem';
+import { encodeAbiParameters, isAddress, keccak256, parseUnits } from 'viem';
 
 /** ERC-7930 interoperable address for an EVM chain: version 0001 | type 0000 (eip155) | ref len | chain id | addr len 14 | address. */
 export function erc7930(chainId, address) {
@@ -42,3 +42,17 @@ export function parseRegistration(file) {
 
 /** K = budget * 10000 / maxImpactBps (fleet capacity). */
 export const capacityK = (m) => (m.budget * 10000n) / BigInt(m.maxImpactBps);
+
+/** Defaults are mandate 1's (tUSD, 6 decimals); the other mandate parameters are fixed as in setup-mandate.js. */
+export const DEFAULTS = { mix: '60', budget: '20', floor: '50', ceiling: '1000', agent: '', ens: '' };
+
+/** Validate the form; returns { mandate params, agent, ens } or throws a readable message. */
+export function parseInputs(i) {
+  const num = (name, v) => { if (!/^\d+(\.\d{1,6})?$/.test(String(v).trim()) || Number(v) <= 0) throw new Error(`${name} must be a positive tUSD amount`); return parseUnits(String(v), 6); };
+  const mix = Number(i.mix);
+  if (!(mix > 0 && mix < 100)) throw new Error('target mix must be between 0 and 100 %');
+  const budget = num('budget B', i.budget), floor = num('floor', i.floor), ceiling = num('ceiling', i.ceiling);
+  if (floor > ceiling) throw new Error('floor must not exceed ceiling');
+  if (!isAddress(i.agent)) throw new Error('agent wallet must be an address');
+  return { targetBps0: Math.round(mix * 100), budget, floor, ceiling, step: floor / 2n > 0n ? floor / 2n : 1n, agent: i.agent, ens: i.ens.trim().toLowerCase() };
+}

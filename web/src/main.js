@@ -2,11 +2,13 @@ import cfg from 'virtual:throttle-config';
 import { makePublicClient } from './chain.js';
 import { startChart } from './chart.js';
 import { verify } from './verify.js';
+import { createWallet } from './wallet.js';
+import { startOwner } from './owner.js';
+import { startLauncher } from './launcher.js';
+import { $, el } from './ui.js';
 
 const RPC = import.meta.env.VITE_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
 const pub = makePublicClient(RPC);
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
 const MARK = { pass: '✓', fail: '✗', warn: '⚠', na: '–' };
 
 $('vname').value = `${cfg.labels[0]}.${cfg.parent}`;
@@ -29,3 +31,7 @@ $('vform').addEventListener('submit', async (e) => {
 });
 
 startChart(pub, cfg, { canvas: $('wchart'), status: $('cstatus'), seats: $('cseats') });
+
+const wallet = createWallet(pub, cfg);
+startOwner(pub, cfg, wallet);
+startLauncher(pub, cfg, wallet);

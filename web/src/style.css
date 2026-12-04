@@ -2,7 +2,7 @@
 body { margin:0; color:var(--fg); background:var(--bg); }
 header { display:flex; gap:2rem; align-items:baseline; padding:1rem 1.5rem; border-bottom:1px solid var(--line); flex-wrap:wrap; }
 h1 { margin:0; font-size:1.3rem; } h2 { margin:0 0 .4rem; font-size:1.1rem; }
-nav a { margin-right:1rem; color:var(--fg); text-decoration:none; } nav a.soon, section.soon { color:var(--muted); }
+nav a { margin-right:1rem; color:var(--fg); text-decoration:none; }
 .disclosure { margin:0; padding:.5rem 1.5rem; background:#fff7e0; border-bottom:1px solid #ecd9a0; font-size:.85rem; }
 main { max-width:60rem; margin:0 auto; padding:1rem 1.5rem 4rem; }
 section { margin:2rem 0; }
@@ -17,3 +17,10 @@ button { padding:.5rem 1rem; border:0; border-radius:6px; background:var(--fg); 
 dl { display:grid; grid-template-columns:max-content 1fr; gap:.2rem 1rem; font-size:.88rem; } dt { color:var(--muted); } dd { margin:0; word-break:break-all; font-family:ui-monospace,monospace; }
 .chartbox { position:relative; height:22rem; } #cseats { display:flex; gap:1rem; flex-wrap:wrap; margin-top:.8rem; }
 .seat { border:1px solid var(--line); border-radius:6px; padding:.5rem .8rem; font-size:.88rem; } .seat.susp { border-color:var(--bad); color:var(--bad); }
+h3 { margin:1.2rem 0 .4rem; font-size:.95rem; } label { font-size:.85rem; color:var(--muted); display:inline-flex; gap:.3rem; align-items:center; }
+button:disabled { opacity:.4; cursor:not-allowed; } [hidden] { display:none; } #oerr:empty, #lerr:empty { display:none; }
+.seat button { padding:.2rem .6rem; font-size:.85rem; margin-left:.3rem; } .seat { margin:.4rem 0; }
+.act { padding:.3rem .6rem; border-left:3px solid var(--line); margin:.3rem 0; font-size:.88rem; word-break:break-word; } .act.ok { border-color:var(--ok); } .act.fail { border-color:var(--bad); } .act.pending { color:var(--muted); }
+a.tx { font-family:ui-monospace,monospace; }
+#lsteps { list-style:none; padding:0; } #lsteps li { display:grid; grid-template-columns:1.6rem 1fr; padding:.3rem 0; border-bottom:1px solid var(--line); font-size:.9rem; } #lsteps small { grid-column:2; color:var(--muted); word-break:break-all; }
+#lsteps .done .m { color:var(--ok); } #lsteps .bad .m, #lsteps .bad small { color:var(--bad); }

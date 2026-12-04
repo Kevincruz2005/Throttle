@@ -12,8 +12,8 @@
     <nav>
       <a href="#verify">Verifier</a>
       <a href="#chart">Live chart</a>
-      <a href="#owner" class="soon" title="coming soon">Owner console</a>
-      <a href="#launcher" class="soon" title="coming soon">Launcher</a>
+      <a href="#owner">Owner console</a>
+      <a href="#launcher">Launcher</a>
     </nav>
   </header>
   <p class="disclosure">Sepolia testnet · test tokens with no value · team-seeded pool · team-run agents</p>
@@ -34,8 +34,31 @@
       <div class="chartbox"><canvas id="wchart"></canvas></div>
       <div id="cseats"></div>
     </section>
-    <section id="owner" class="soon"><h2>Owner console</h2><p class="muted">Coming soon.</p></section>
-    <section id="launcher" class="soon"><h2>Launcher</h2><p class="muted">Coming soon.</p></section>
+    <section id="owner">
+      <h2>Owner console</h2>
+      <p class="muted">Needs the Owner's wallet on Sepolia. Pause, Reinstate and escalation approvals are signed here and broadcast by the laptop relayer; ceiling raises are direct wallet transactions. <span id="orelayer"></span></p>
+      <div id="oconn"></div><p class="banner no" id="oerr"></p>
+      <h3>Seats</h3><div id="oseats"></div>
+      <h3>Pending escalations</h3><div id="oesc"></div>
+      <h3>Ceiling raise (24 h time lock)</h3><div id="oceil"></div>
+      <form id="cform"><input id="cvalue" aria-label="new ceiling in tUSD" placeholder="new ceiling (tUSD)" size="18" inputmode="decimal"><button>Start a new ceiling raise</button></form>
+      <h3>Activity</h3><div id="olog"></div>
+    </section>
+    <section id="launcher">
+      <h2>Launcher</h2>
+      <p class="muted">Creates a new mandate on our pool and enrolls one agent account, one wallet signature per step. Progress is saved in this browser and can be resumed.</p>
+      <form id="lform" onsubmit="return false">
+        <label>target mix % tUSD <input id="l-mix" size="5"></label>
+        <label>budget B (tUSD) <input id="l-budget" size="7"></label>
+        <label>floor <input id="l-floor" size="7"></label>
+        <label>ceiling <input id="l-ceiling" size="7"></label>
+        <label>agent wallet <input id="l-agent" size="46" placeholder="0x…" spellcheck="false"></label>
+        <label>ENS label (optional) <input id="l-ens" size="14" spellcheck="false"></label>
+      </form>
+      <button id="lrun">Start</button> <button id="lreset">Reset</button> <span class="muted" id="lnote"></span>
+      <p class="banner no" id="lerr"></p>
+      <ol id="lsteps"></ol>
+    </section>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>
