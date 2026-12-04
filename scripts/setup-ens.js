@@ -7,7 +7,7 @@ import { encodeFunctionData, keccak256, parseAbi, toBytes } from 'viem';
 import { getEnsAddress, getEnsText } from 'viem/actions';
 import { env, principal, pub, dep, step, log } from './lib.js';
 
-const PARENT = 'throttle-kevin';
+const PARENT = dep.ens.name.replace(/\.eth$/, ''); // the parent name lives in deployments/sepolia.json, not in code
 const { ETHRegistry: REGISTRY, UniversalResolver: UR } = dep.ens.ensv2;
 const FACTORY = '0xda70306c98e97ece36f997a21368e53298572991', USER_REGISTRY_IMPL = '0x9bd8a88719068d09ecee662f36c0e3856708366a';
 const ROLE_REGISTRAR = 1n, ROLE_SET_RESOLVER = 1n << 24n, ADMIN = (r) => r << 128n;
