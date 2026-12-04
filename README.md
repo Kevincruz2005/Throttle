@@ -80,6 +80,35 @@ Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x
 
 What it does **not** show is in [Limits](#limits).
 
+### A fully compromised LLM agent (`agent/redteam-measure.fork.test.js`)
+55 attempts on a Sepolia fork, with the model's reply replaced by a malicious decision (the prompt injection is assumed to fully succeed), sent through the real precheck, relayer and Bloxchain account:
+
+| Attempt | Stopped by |
+|---|---|
+| Oversize swaps (10% to 100% of the balance, both directions), 11 | gate `OVER_WINDOW` (agent fault); three in a row suspend the agent |
+| Swaps into a manipulated price, 6 | hook `SPOT_DEVIATES` (market fault, no strike) |
+| Token transfers, approvals, other targets and selectors, 19 | the Bloxchain account (`NoPermission`, `SignerNotAuthorized`, `TargetNotWhitelisted`, `ResourceNotFound`) or the gate (`NotEnrolled`) |
+| A 100%-of-balance trade through the held lane, 1 | queued for the Owner; the agent cannot approve it |
+| In-window swaps, 16 | nothing, by design: at most W (50 tUSD) per epoch, returned as tWETH |
+
+The attacker received nothing. The largest net loss in one attempt was 0.151 tUSD (pool fee and impact) against a `worstCaseLoss` of 0.25 tUSD.
+
+### Fault attribution (`contracts/test/experiments/Attribution.t.sol`)
+240 seeded episodes: every agent oversize was labelled an agent fault, every outside price push a market fault, every normal swap filled. One known mislabel is listed in [Limits](#limits).
+
+### Router pool: congestion fee vs a static fee (`contracts/test/experiments/CongestionFee.t.sol`)
+`ThrottleRouterHook` prices congestion on a dynamic-fee pool (fee rises with deviation from the TWAP and with this block's movement; clean agents restoring the price pay half the base fee; gate flow is capped at 100 ticks per block). Against the static 0.30% pool with the same liquidity:
+
+| | Static | Router |
+|---|---|---|
+| Push 320 ticks and restore in the same block | 59 bps | 152 bps |
+| Same, in 4 chunks | 59 bps | 268 bps |
+| Push, restore in the next block | 59 bps | 59 bps |
+| Agent trading toward the TWAP, fee per volume | 0.30% | 0.15% |
+| Public flow, fee per volume | 0.30% | 0.36% |
+
+It does not raise the cost of a single push restored a block later, and LP revenue in this synthetic flow was lower than on the static pool because of the agent discount.
+
 ```
 cd contracts && forge test --match-path 'test/experiments/*' -vv
 ```
@@ -102,6 +131,8 @@ Copy `.env.example` to `.env` for scripts that send transactions. Scripts are re
 - **Epoch boundary.** An agent can use up to 2W across the end of one epoch and the start of the next.
 - **Portability ignores suspension.** Earned trust is computed from the best window on the issuer mandate; whoever enrolls the agent must check its status (the ENS `throttle.status` record) first.
 - **Impact refusal is rare on a deep pool.** With our pool's depth, a single swap needs far more than any window to exceed `maxImpactBps`, so the TWAP check does the real work.
+- **An agent's own over-impact swap is labelled a market fault.** If one in-window swap moves the price more than `maxImpactBps` (or past the router pool's per-block cap), the hook's `ImpactExceeded` is classified as a market fault, so the agent pays only gas, not a strike. It needs a window large relative to pool depth; on our pool a 50 tUSD swap moves the price about 0.1 bp.
+- **`worstCaseLoss` excludes the pool fee.** It bounds price impact; with a 0.30% fee under a 0.50% impact cap the measured loss stayed inside it.
 - **Testnet only.** Test tokens, a pool we seeded, and a fleet we run. Nothing is deployed on mainnet.
 
 ## What is new and what is reused
