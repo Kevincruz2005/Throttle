@@ -56,13 +56,14 @@ contract ThrottleHook is BaseHook {
         p.afterSwap = true;
     }
 
-    function _beforeInitialize(address sender, PoolKey calldata, uint160) internal view override returns (bytes4) {
+    function _beforeInitialize(address sender, PoolKey calldata, uint160) internal view virtual override returns (bytes4) {
         if (sender != initializer) revert NotInitializer();
         return this.beforeInitialize.selector;
     }
 
     function _beforeSwap(address sender, PoolKey calldata key, SwapParams calldata, bytes calldata hookData)
         internal
+        virtual
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
@@ -95,6 +96,7 @@ contract ThrottleHook is BaseHook {
 
     function _afterSwap(address sender, PoolKey calldata key, SwapParams calldata, BalanceDelta, bytes calldata hookData)
         internal
+        virtual
         override
         returns (bytes4, int128)
     {
