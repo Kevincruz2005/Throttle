@@ -18,7 +18,8 @@ for (const [k, d] of Object.entries(DEFAULTS)) {
   const value = String(arg(k) ?? process.env[`POLICY_${k.toUpperCase()}`] ?? d), key = k === 'fleet' ? 'throttle.fleet' : `throttle.policy.${k}`;
   if (k !== 'fleet' && k !== 'hireIfSuspended' && !/^\d+$/.test(value)) throw new Error(`${k} must be a non-negative integer`);
   if (k === 'hireIfSuspended' && !['true', 'false'].includes(value)) throw new Error('hireIfSuspended must be true or false');
-  if (force) delete dep.core[`ensPolicy_${k}`];
+  const prev = dep.core[`ensPolicy_${k}`];
+  if (force && (prev?.value ?? prev?.unchanged) !== value) delete dep.core[`ensPolicy_${k}`]; // only a changed value is redone; the old record is kept as `previous`
   await step(`ensPolicy_${k}`, async () => {
     if ((await getEnsText(pub, { name, key, universalResolverAddress: UR })) === value) return { unchanged: value };
     const { request } = await pub.simulateContract({ account: principal.walletClient.account, address: resolver, abi, functionName: 'setText', args: [MANDATE, key, value] });
@@ -27,7 +28,7 @@ for (const [k, d] of Object.entries(DEFAULTS)) {
     if (r.status !== 'success') throw new Error(`setText ${key} reverted: ${hash}`);
     log(`ENS setText ${name} ${key} = ${value}`, 'PRINCIPAL → ThrottleResolver', hash);
     txs++;
-    return { value, tx: hash, gasUsed: r.gasUsed };
+    return { value, tx: hash, gasUsed: r.gasUsed, ...(prev ? { previous: prev } : {}) };
   });
   const got = await getEnsText(pub, { name, key, universalResolverAddress: UR });
   if (got !== value) throw new Error(`${name} ${key}: read-back ${got} != ${value}`);
