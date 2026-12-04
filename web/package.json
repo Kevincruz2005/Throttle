@@ -2,5 +2,11 @@
   "name": "@throttle/web",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "chart.js": "4.6.2",
+    "vite": "8.4.1"
+  }
 }
