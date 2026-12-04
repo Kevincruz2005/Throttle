@@ -245,6 +245,56 @@
     "ensBind_llm": {
       "tx": "0xf57eb56a41043075e2c60be7e81e9654dece39a7d8fdab625e33f85cb4abf12b",
       "gasUsed": "395853"
+    },
+    "erc8004_steady": {
+      "agentId": "11598",
+      "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11598]",
+      "tx": "0x92f0b6b8c0ffc574968c0530075dc28d9cb77e6ab54d4ac6c314e0c062df7b43",
+      "gasUsed": [
+        "818492",
+        "152093",
+        "52028"
+      ]
+    },
+    "ensip25_steady": {
+      "tx": "0xc5ca86154b9554039865f6e0efdf4f9dc5c3804c69c2d9ad517e727684ef4730",
+      "gasUsed": "152093"
+    },
+    "erc8004Wallet_steady": {
+      "tx": "0x34a6166affb46d65acc1fe75aa79467f5a4e4a486f400742a7faf8476bafba92",
+      "gasUsed": "52028"
+    },
+    "erc8004_slicer": {
+      "agentId": "11599",
+      "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11599]",
+      "tx": "0xed1de4c2b405a14a877f400c95d57dbe3e84cc7e29fc4c3e42cbfead9d7e2c9f",
+      "gasUsed": [
+        "720572",
+        "152093",
+        "52028"
+      ]
+    },
+    "ensip25_slicer": {
+      "tx": "0x07074aa92ca101b612a1493b761d46843c1859f9f4a64cda523eec48db0a7007",
+      "gasUsed": "152093"
+    },
+    "erc8004Wallet_slicer": {
+      "tx": "0x1743fc32ab682214420f55c8d8a8e62cbd67c56c46dcdc60cdc025c25bba02f4",
+      "gasUsed": "52028"
+    },
+    "erc8004_llm": {
+      "agentId": "11600",
+      "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11600]",
+      "tx": "0x41f75c9fa2cbfb9b52cf13e8f5836f88a0d4ad7dae42f91a98ff06452a79c58b",
+      "gasUsed": "720536"
+    },
+    "ensip25_llm": {
+      "tx": "0x027186be8427d7413e184f27b8f333c0bedb781b8bc1199fe0f210de8e289b95",
+      "gasUsed": "152057"
+    },
+    "erc8004Wallet_llm": {
+      "tx": "0x30ccf1c2d2bb22d5cabd8babd2366cd7bf9b95c43123b2ae135725f600cfd0f2",
+      "gasUsed": "52028"
     }
   },
   "ens": {
