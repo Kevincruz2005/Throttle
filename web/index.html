@@ -58,6 +58,10 @@
       <button id="lrun">Start</button> <button id="lreset">Reset</button> <span class="muted" id="lnote"></span>
       <p class="banner no" id="lerr"></p>
       <ol id="lsteps"></ol>
+      <h3>Check agent by ENS name</h3>
+      <p class="muted">Read-only: the fleet policy (ENS records on the mandate name) against the agent's live throttle.* records.</p>
+      <form id="hform" onsubmit="return false"><input id="hname" aria-label="agent ENS name" placeholder="llm.throttle-kevin.eth" size="30" spellcheck="false"> <button id="hcheck">Check</button></form>
+      <p id="hout" class="muted"></p>
     </section>
   </main>
   <script type="module" src="/src/main.js"></script>

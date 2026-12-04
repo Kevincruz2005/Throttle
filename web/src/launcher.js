@@ -4,6 +4,7 @@ import { maxUint256, parseAbi, parseEventLogs } from 'viem';
 import { DEFAULTS, parseInputs } from './lib.js';
 import { accountAbi, erc20Abi, gateAbi } from './chain.js';
 import { mintAccount, ownerCall, registerFunctions, grantRoles, relay, relayerHealth } from './bx.js';
+import { canHire, ensGetText, POLICY_KEYS } from '../../agent/steward.js';
 import { adminWiring, agentWiring } from '../../relayer/wiring.js';
 import { AGENT_ROLE, GCS, TxAction } from '../../relayer/bloxchain.js';
 import { $, el, errText, resultLine, same } from './ui.js';
@@ -124,6 +125,17 @@ export function startLauncher(pub, cfg, wallet) {
     } catch (e) { $('lerr').textContent = errText(e); }
     running = false; render();
   }
+  $('hcheck').onclick = async () => { // hire-by-ENS: the verdict comes from ENS records only
+    const out = $('hout'), name = $('hname').value.trim(), get = ensGetText(pub), mandate = `mandate-1.${cfg.parent}`;
+    out.textContent = 'reading ENS …';
+    try {
+      const policy = {}, records = {};
+      await Promise.all([...POLICY_KEYS.map(async (k) => { policy[k] = await get(mandate, `throttle.policy.${k}`); }),
+        ...['window', 'status', 'agentFaults'].map(async (k) => { records[k] = await get(name, `throttle.${k}`); })]);
+      const v = canHire(policy, records);
+      out.textContent = `${v.ok ? 'OK to hire' : 'REFUSED'}: ${v.reason}${v.key ? ` (${v.key})` : ''} · status ${records.status ?? '-'}, window ${records.window ?? '-'}, agentFaults ${records.agentFaults ?? '-'}${POLICY_KEYS.some((k) => policy[k] == null) ? ' · some policy records are unset' : ''}`;
+    } catch (e) { out.textContent = errText(e); }
+  };
   $('lrun').onclick = go;
   $('lreset').onclick = () => { if (confirm('Forget the saved progress? Accounts already minted stay on chain.')) { localStorage.removeItem(store()); loadState(); } };
   wallet.on(loadState);
