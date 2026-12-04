@@ -467,6 +467,71 @@
       "twap": 196251,
       "dev": 0,
       "secondsUntilUnderDevBps": 0
+    },
+    "cancelWiring_steady": {
+      "account": "0xbE4Ca2CFB1006c291FE21eF3c9B44852E6E425F5",
+      "removed": {
+        "tx": "0xcb1aee54c8c7159327f3ce155e011ff25b44d673a94b962cdf863c78aee7aadd",
+        "gasUsed": "3438111"
+      },
+      "unregistered": {
+        "tx": "0xf555f10bc7b6b103cd01998fd664f487aec746015a237879fdc4b7dd81091a79",
+        "gasUsed": "2975358"
+      },
+      "registered": {
+        "tx": "0x3584ea1897ba1b4d1bcb82fa88c88872876789618c2db768107084d7a318829a",
+        "gasUsed": "4671974"
+      },
+      "granted": {
+        "tx": "0x531f5dbe2ad71163f34667e09b0d38ed341d2e19e74903220a75ad8a1c5947f0",
+        "gasUsed": "6716173"
+      }
+    },
+    "cancelWiring_slicer": {
+      "account": "0x9Ff6E37D75AE8F654242BC0efE0f043b41045618",
+      "removed": {
+        "tx": "0xb78944073a3a6b6f83fac3f661b75f8866f3da5cf912cdbd58d774e1bd1e14b5",
+        "gasUsed": "3438135"
+      },
+      "unregistered": {
+        "tx": "0x397f5950ff4fdc1dd67995b4f1347cf6c7d0380c2499f0668cab9df171fca6a2",
+        "gasUsed": "2975394"
+      },
+      "registered": {
+        "tx": "0x0b8c63f1826ce07fa396e984ac54c6eb72f8518d967374c201134cf068eddf0c",
+        "gasUsed": "4672024"
+      },
+      "granted": {
+        "tx": "0x9ee2806d98bd331f4fb328d5a640bd43027656ef6e6e8c923124e7f5251420ea",
+        "gasUsed": "6716223"
+      }
+    },
+    "cancelWiring_llm": {
+      "account": "0x46fd58BD9F7905F5ED3d4fa0c783Af66810C1b49",
+      "removed": {
+        "tx": "0x944ab9467e7bd56d78b9f78545483172ef1901bd2e34dc3581c9154f8a4de2ba",
+        "gasUsed": "3438109"
+      },
+      "unregistered": {
+        "tx": "0x12408707c857b916f5c5a6c7d1e4214537190451285b7ea50ad2e504f6529972",
+        "gasUsed": "2975382"
+      },
+      "registered": {
+        "tx": "0xaeb67185d45f134f4a9aa471fad5eba060dece2f798ef2b137cdb92859b10e7d",
+        "gasUsed": "4671998"
+      },
+      "granted": {
+        "tx": "0x56f320b8057ada1998ddf987141ceb83cc0142b7c29417aa8a891f1aa4256405",
+        "gasUsed": "6716209"
+      }
+    },
+    "cancelDemo_steady": {
+      "txId": "32",
+      "request": "0x8d15d012839d8dbb325279f8ecc37590d7b9d0532779d4cb32666ca883210ac2",
+      "cancel": "0x5645c42a4f1b167a3d359032163c736a10683aa403375bef59a9adab1b7a7d2e",
+      "amountIn": "150000000",
+      "status": "CANCELLED",
+      "cancelGas": "188550"
     }
   },
   "ens": {
