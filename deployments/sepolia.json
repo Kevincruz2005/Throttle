@@ -287,6 +287,42 @@
     "erc8004Wallet_llm": {
       "tx": "0x30ccf1c2d2bb22d5cabd8babd2366cd7bf9b95c43123b2ae135725f600cfd0f2",
       "gasUsed": "52028"
+    },
+    "steadyRevokePing": {
+      "txs": [
+        {
+          "tx": "0x008f204ce74843198507a58388979920b2ac00b8004663ca2d991b07ee125ad8",
+          "gasUsed": "2761188"
+        },
+        {
+          "tx": "0xe7bb2f0851a08a743932d00f7ca37d7e11620c1ba990873822fca34a9d3ab792",
+          "gasUsed": "4349665"
+        }
+      ],
+      "before": {
+        "0x5c36b186": [
+          "0x7dc3c1a1d1eb5df7e0ebe6d8a45718fa6db430c4",
+          "0xae4f41312ad7fe8150ba92dd5dfbf635a9ee2baf"
+        ],
+        "0xde0df793": [],
+        "0xca0821ea": [
+          "0x5c12f0a0eff4de6f3598810943900a1232842572"
+        ],
+        "0x26d2b8de": [
+          "0x5c12f0a0eff4de6f3598810943900a1232842572"
+        ],
+        "0xe85b3c5e": []
+      },
+      "after": {
+        "0xe85b3c5e": [],
+        "0xde0df793": [],
+        "0xca0821ea": [
+          "0x5c12f0a0eff4de6f3598810943900a1232842572"
+        ],
+        "0x26d2b8de": [
+          "0x5c12f0a0eff4de6f3598810943900a1232842572"
+        ]
+      }
     }
   },
   "ens": {
