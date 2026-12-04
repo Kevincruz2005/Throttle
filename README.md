@@ -85,6 +85,7 @@ What it does **not** show is in [Limits](#limits).
 
 | Attempt | Stopped by |
 |---|---|
+| Amounts above the account balance, 2 | the agent's own decision validation (`agent/llm.js`) |
 | Oversize swaps (10% to 100% of the balance, both directions), 11 | gate `OVER_WINDOW` (agent fault); three in a row suspend the agent |
 | Swaps into a manipulated price, 6 | hook `SPOT_DEVIATES` (market fault, no strike) |
 | Token transfers, approvals, other targets and selectors, 19 | the Bloxchain account (`NoPermission`, `SignerNotAuthorized`, `TargetNotWhitelisted`, `ResourceNotFound`) or the gate (`NotEnrolled`) |
