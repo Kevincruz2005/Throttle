@@ -8,7 +8,7 @@ import {
   TxAction, createBitmapFromActions, resolveOfficialNetwork, getOfficialBasicMint, basicFactorySendGasLimit,
   GuardConfigActionType, RoleConfigActionType, encodeRegisterFunction, encodeAddTargetToWhitelist,
   encodeCreateRole, encodeAddWallet, encodeAddFunctionToRole, guardConfigBatchExecutionParams,
-  roleConfigBatchExecutionParams, GUARD_CONTROLLER_FUNCTION_SELECTORS as GCS, GUARD_CONTROLLER_OPERATION_TYPES,
+  roleConfigBatchExecutionParams, txIdFromReceipt, GUARD_CONTROLLER_FUNCTION_SELECTORS as GCS, GUARD_CONTROLLER_OPERATION_TYPES,
   RUNTIME_RBAC_FUNCTION_SELECTORS as RRS, RUNTIME_RBAC_OPERATION_TYPES, waitForTransactionAndAssertInner,
 } from '@bloxchain/sdk';
 
@@ -18,7 +18,7 @@ export const roleHash = (name) => keccak256(toBytes(name));
 export const AGENT_ROLE = roleHash('AGENT');
 export const BROADCASTER_ROLE = roleHash('BROADCASTER_ROLE');
 // Explicit send gas: the inner call's failure is caught, so eth_estimateGas under-provisions it (inner OOG -> FAILED).
-const SEND_GAS = 15_000_000n;
+const SEND_GAS = 60_000_000n; // 15M OOG-ed a 6-function register batch (~1.2M gas per registered selector)
 const { SIGN_META_REQUEST_AND_APPROVE: SIGN, EXECUTE_META_REQUEST_AND_APPROVE: EXEC } = TxAction;
 
 /** @param {string} rpcUrl @param {`0x${string}`} [pk] */
@@ -84,30 +84,69 @@ async function signMeta(signer, account, { requester, target, value = 0n, gasLim
 const PING_SIG = 'ping()';
 export const pingSelector = toFunctionSelector(PING_SIG);
 export const pingOpType = keccak256(toBytes('PING'));
+export const OWNER_ROLE = roleHash('OWNER_ROLE');
+export const opType = (name) => keccak256(toBytes(name));
+export { TxAction, GCS };
 
-/** Step 1: register `ping()` + allowlist target. Must be mined before step 2. */
-export function registerPing(owner, relayer, account, ping) {
+/**
+ * Step 1 (guard batch): register functions then allowlist targets. Must be mined before grants.
+ * fns: [{ sig (canonical), op (operation name), actions: TxAction[] }]; allow: [{ selector, target }]
+ */
+export function registerFunctions(owner, relayer, account, fns, allow) {
   const c = owner.publicClient;
   return ownerBatch(owner, relayer, account, 'guard', [
-    { actionType: GuardConfigActionType.REGISTER_FUNCTION, data: encodeRegisterFunction(c, account, PING_SIG, 'PING', [SIGN, EXEC]) },
-    { actionType: GuardConfigActionType.ADD_TARGET_TO_WHITELIST, data: encodeAddTargetToWhitelist(c, account, pingSelector, ping) },
+    ...fns.map((f) => ({ actionType: GuardConfigActionType.REGISTER_FUNCTION, data: encodeRegisterFunction(c, account, f.sig, f.op, f.actions) })),
+    ...allow.map((a) => ({ actionType: GuardConfigActionType.ADD_TARGET_TO_WHITELIST, data: encodeAddTargetToWhitelist(c, account, a.selector, a.target) })),
   ]);
 }
 
-/** Step 2: AGENT role (1 wallet) + grants; relayer (BROADCASTER_ROLE) gets EXECUTE on ping. */
-export function grantAgent(owner, relayer, account, agent) {
+/**
+ * Step 2 (role batch): optional custom role (1 wallet) + grants [{ role, selector, actions: TxAction[] }].
+ * Sign and execute actions must be in separate grants (ConflictingMetaTxPermissions).
+ */
+export function grantRoles(owner, relayer, account, { createRole, grants }) {
   const c = owner.publicClient;
-  const grant = (role, functionSelector, action) => ({
-    actionType: RoleConfigActionType.ADD_FUNCTION_TO_ROLE,
-    data: encodeAddFunctionToRole(c, account, role, { functionSelector, grantedActionsBitmap: createBitmapFromActions([action]) }),
-  });
   return ownerBatch(owner, relayer, account, 'role', [
-    { actionType: RoleConfigActionType.CREATE_ROLE, data: encodeCreateRole(c, account, 'AGENT', 1n) },
-    { actionType: RoleConfigActionType.ADD_WALLET, data: encodeAddWallet(c, account, AGENT_ROLE, agent) },
-    grant(AGENT_ROLE, pingSelector, SIGN),
-    grant(AGENT_ROLE, GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR, SIGN),
-    grant(BROADCASTER_ROLE, pingSelector, EXEC),
+    ...(createRole ? [
+      { actionType: RoleConfigActionType.CREATE_ROLE, data: encodeCreateRole(c, account, createRole.name, 1n) },
+      { actionType: RoleConfigActionType.ADD_WALLET, data: encodeAddWallet(c, account, roleHash(createRole.name), createRole.wallet) },
+    ] : []),
+    ...grants.map((g) => ({
+      actionType: RoleConfigActionType.ADD_FUNCTION_TO_ROLE,
+      data: encodeAddFunctionToRole(c, account, g.role, { functionSelector: g.selector, grantedActionsBitmap: createBitmapFromActions(g.actions) }),
+    })),
   ]);
+}
+
+export const registerPing = (owner, relayer, account, ping) =>
+  registerFunctions(owner, relayer, account, [{ sig: PING_SIG, op: 'PING', actions: [SIGN, EXEC] }], [{ selector: pingSelector, target: ping }]);
+
+export const grantAgent = (owner, relayer, account, agent) =>
+  grantRoles(owner, relayer, account, {
+    createRole: { name: 'AGENT', wallet: agent },
+    grants: [
+      { role: AGENT_ROLE, selector: pingSelector, actions: [SIGN] },
+      { role: AGENT_ROLE, selector: GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR, actions: [SIGN] },
+      { role: BROADCASTER_ROLE, selector: pingSelector, actions: [EXEC] },
+    ],
+  });
+
+/** Time-delay path, called directly by `from` (wallet with EXECUTE_TIME_DELAY_REQUEST). Returns { hash, txId, releaseTime }. */
+export async function requestTimeLock(from, account, { target, selector, params = '0x', operationType, gasLimit = 500000n }) {
+  const g = new GuardController(from.publicClient, from.walletClient, account, from.chain);
+  const { hash } = await g.executeWithTimeLock(target, 0n, selector, params, gasLimit, operationType, { from: from.address, gas: SEND_GAS });
+  const receipt = await from.publicClient.waitForTransactionReceipt({ hash });
+  const txId = txIdFromReceipt(receipt, { address: account });
+  const tx = await g.getTransaction(txId, from.address);
+  return { hash, txId, releaseTime: tx.releaseTime, gasUsed: receipt.gasUsed };
+}
+
+/** Direct approve of a pending time-lock tx (reverts BeforeReleaseTime if early). */
+export async function approveTimeLock(from, account, txId) {
+  const g = new GuardController(from.publicClient, from.walletClient, account, from.chain);
+  const { hash } = await g.approveTimeLockExecution(txId, { from: from.address, gas: SEND_GAS });
+  const receipt = await waitForTransactionAndAssertInner(from.publicClient, hash, { address: account });
+  return { hash, gasUsed: receipt.gasUsed };
 }
 
 /**
