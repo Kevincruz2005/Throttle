@@ -366,6 +366,11 @@
       "gasUsed": "2098431",
       "W": "50000000",
       "S": "84609762"
+    },
+    "ceilingEarlyRevert": {
+      "tx": "0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37",
+      "reason": "BeforeReleaseTime",
+      "gasUsed": "88589"
     }
   },
   "ens": {
