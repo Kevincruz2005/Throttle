@@ -193,3 +193,24 @@ export async function agentCall(agent, relayer, account, { simulationMode = 'str
   const receipt = await waitForTransactionAndAssertInner(relayer.publicClient, hash, { address: account });
   return { hash, gasUsed: receipt.gasUsed };
 }
+
+// --- JSON wire format for a signed MetaTransaction (browser <-> relayer/server.js) ---------------------------------
+// Same shape as the SDK's MetaTransaction { txRecord{ txId, releaseTime, status, params{ requester, target, value, gasLimit,
+// operationType, executionSelector, executionParams }, message, resultHash, payment{ recipient, nativeTokenAmount,
+// erc20TokenAddress, erc20TokenAmount } }, params{ chainId, nonce, handlerContract, handlerSelector, action, deadline,
+// maxGasPrice, signer }, message, signature, data }. Every bigint is a decimal string; status/action stay numbers.
+const BIGINT_PATHS = [['txRecord', 'txId'], ['txRecord', 'releaseTime'], ['txRecord', 'params', 'value'], ['txRecord', 'params', 'gasLimit'],
+  ['txRecord', 'payment', 'nativeTokenAmount'], ['txRecord', 'payment', 'erc20TokenAmount'], ['params', 'chainId'], ['params', 'nonce'],
+  ['params', 'deadline'], ['params', 'maxGasPrice']];
+/** SDK MetaTransaction -> JSON-safe object (bigints as decimal strings). */
+export const serializeMeta = (signed) => JSON.parse(JSON.stringify(signed, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
+/** JSON object -> SDK MetaTransaction (decimal strings back to bigint). Throws on a missing or non-numeric field. */
+export function parseMeta(json) {
+  const out = structuredClone(json);
+  for (const path of BIGINT_PATHS) {
+    const key = path.at(-1), holder = path.slice(0, -1).reduce((o, k) => o?.[k], out);
+    if (!holder || !/^\d+$/.test(String(holder[key] ?? ''))) throw new Error(`meta-tx field ${path.join('.')} must be a decimal string`);
+    holder[key] = BigInt(holder[key]);
+  }
+  return out;
+}
