@@ -10,7 +10,7 @@
 //     value, gasLimit, operationType, executionSelector, executionParams }, message, resultHash, payment{ recipient, nativeTokenAmount,
 //     erc20TokenAddress, erc20TokenAmount } }, params{ chainId, nonce, handlerContract, handlerSelector, action, deadline, maxGasPrice,
 //     signer }, message, signature, data }; bigints are decimal strings. handlerSelector picks the handler: request-and-approve
-//     execution or approve-time-lock-with-meta; anything else -> 400.
+//     execution, approve-time-lock-with-meta, or a guard/role config batch on the account itself; anything else -> 400.
 //   200 { hash, gasUsed, receiptStatus, txStatus, error? }  txStatus = Bloxchain record status (COMPLETED | FAILED ...), error = decoded
 //       inner revert when FAILED. 400 bad request | 403 refused (account/target/gate.swap) | 422 simulation reverted { error }
 //       429 rate limit | 503 killed or gas budget spent.
@@ -25,7 +25,7 @@ import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { decodeErrorResult, encodeFunctionData, keccak256, parseAbi, parseEventLogs, toFunctionSelector } from 'viem';
-import { GuardController, explainError, txIdFromReceipt, txStatusName } from '@bloxchain/sdk';
+import { GuardController, RuntimeRBAC, explainError, txIdFromReceipt, txStatusName, GUARD_CONTROLLER_FUNCTION_SELECTORS as GCSEL, RUNTIME_RBAC_FUNCTION_SELECTORS as RRS } from '@bloxchain/sdk';
 import { BROADCASTER_ROLE, GCS, SEND_GAS, clients, parseMeta, requestAndApproveData } from './bloxchain.js';
 
 const MAX_BODY = 64 * 1024;
@@ -33,6 +33,9 @@ const swapSelector = toFunctionSelector('swap(uint256,bool,uint128,uint128,uint6
 const resultAbi = parseAbi(['event TxExecutionResult(uint256 indexed txId, bytes result)']);
 const errAbi = parseAbi(['error NotEnrolled()', 'error NoConsent()', 'error SuspendedSeat()', 'error ZeroAmount()', 'error Expired()', 'error OverCeiling()',
   'error MinOutNotMet(uint256 out, uint256 minOut)', 'error NotAdmin()', 'error NotEscalated()']);
+// owner-signed config batches (guard / role) on the account itself: [account method, wrapper class, execution selector]
+const BATCH = { [GCSEL.GUARD_CONFIG_BATCH_META_SELECTOR.toLowerCase()]: ['guardConfigBatchRequestAndApprove', GuardController, GCSEL.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR],
+  [RRS.ROLE_CONFIG_BATCH_META_SELECTOR.toLowerCase()]: ['roleConfigBatchRequestAndApprove', RuntimeRBAC, RRS.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR] };
 const decodeInner = (data) => { try { return decodeErrorResult({ abi: errAbi, data }).errorName; } catch { return data; } };
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? '');
@@ -76,7 +79,8 @@ export function createRelayerServer(o) {
     try { signed = parseMeta(body.signed); } catch (e) { throw fail(400, e.message); }
     const sel = String(signed.params.handlerSelector).toLowerCase();
     const approve = sel === GCS.APPROVE_TIMELOCK_EXECUTION_META_SELECTOR.toLowerCase();
-    if (!approve && sel !== GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR.toLowerCase()) throw fail(400, 'unsupported handlerSelector');
+    const batch = BATCH[sel];
+    if (!approve && !batch && sel !== GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR.toLowerCase()) throw fail(400, 'unsupported handlerSelector');
     await authorizeAccount(account);
     if (!same(signed.params.handlerContract, account)) throw fail(400, 'handlerContract is not the account');
     if (signed.params.chainId !== BigInt(o.chainId)) throw fail(400, 'wrong chainId');
@@ -84,11 +88,12 @@ export function createRelayerServer(o) {
     const g = new GuardController(pub, null, account);
     // approve path: the contract executes the STORED record for txId, so that is what we vet (not what the client sent)
     const p = approve ? (await g.getTransaction(signed.txRecord.txId, relayer.address)).params : signed.txRecord.params;
-    await authorizeCall(account, p.target, p.executionSelector);
+    if (batch) { if (!same(p.target, account) || !same(p.executionSelector, batch[2])) throw fail(403, 'config batch must target the account itself'); }
+    else await authorizeCall(account, p.target, p.executionSelector);
 
     const data = approve
       ? encodeFunctionData({ abi: g.abi, functionName: 'approveTimeLockExecutionWithMetaTx', args: [signed] })
-      : requestAndApproveData(account, signed);
+      : batch ? encodeFunctionData({ abi: new batch[1](null, null, account).abi, functionName: batch[0], args: [signed] }) : requestAndApproveData(account, signed);
     try { await pub.call({ account: relayer.address, to: account, data, gas: SEND_GAS }); }
     catch (e) { throw fail(422, 'simulation reverted, nothing broadcast', { errorName: explainError(e)?.errorName ?? 'Unknown' }); }
 
