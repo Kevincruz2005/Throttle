@@ -1,7 +1,7 @@
 // Owner console: seat controls, escalation approvals and the ceiling time lock. Reads are public; every write needs the Owner's wallet.
 import { decodeAbiParameters, formatUnits, getAbiItem, parseUnits } from 'viem';
 import { GuardController, txStatusName } from '@bloxchain/sdk';
-import { approveTimeLock, requestTimeLock, signMetaApprove } from '../../relayer/bloxchain.js';
+import { approveTimeLock, requestTimeLock, signMetaApprove, signMetaCancel } from '../../relayer/bloxchain.js';
 import { accountAbi, gateAbi } from './chain.js';
 import { ownerCall, relay, relayerHealth, RELAYER_URL } from './bx.js';
 import { encodeParams, fn, opType } from '../../relayer/wiring.js';
@@ -38,6 +38,9 @@ export function startOwner(pub, cfg, wallet) {
   const seatCall = (name, label, account) => act(`${name} ${label}`, () => ownerCall(wallet.signer, cfg.admin, { target: cfg.gate, abi: gateAbi, name, args: [mid, account] }));
   const approveEsc = (label, account, txId) => act(`Approve escalation #${txId} (${label})`, async () => {
     return relay(account, await signMetaApprove(wallet.signer, account, txId));
+  });
+  const cancelEsc = (label, account, txId) => act(`Cancel escalation #${txId} (${label})`, async () => {
+    return relay(account, await signMetaCancel(wallet.signer, account, txId));
   });
   const direct = async (hash, account, txId, gasUsed) => ({ hash, gasUsed, txStatus: txStatusName((await guard(account).getTransaction(txId, wallet.owner)).status) });
   const approveCeil = (txId) => act(`Approve ceiling raise #${txId} (direct wallet tx)`, async () => {
@@ -82,7 +85,7 @@ export function startOwner(pub, cfg, wallet) {
       const [inSym, inDec, outSym, outDec] = zfo ? ['tUSD', 6, 'tWETH', 18] : ['tWETH', 18, 'tUSD', 6];
       const d = el('div', 'seat');
       d.append(el('strong', '', `#${id} ${label}`), ` swapEscalated: sell ${fmt(amountIn, inDec)} ${inSym} for at least ${fmt(minOut, outDec)} ${outSym} (zeroForOne ${zfo}, amountIn ${amountIn}, minOut ${minOut}), deadline ${new Date(Number(deadline) * 1000).toLocaleString()} `,
-        btn('Approve (signs and relays)', () => approveEsc(label, account, id), w));
+        btn('Approve (signs and relays)', () => approveEsc(label, account, id), w), ' ', btn('Cancel (signs and relays)', () => cancelEsc(label, account, id), w));
       return d;
     }) : [el('p', 'muted', 'No pending escalations.')]));
     $('oceil').replaceChildren(...pendingCeil.map(({ id, t }) => {
