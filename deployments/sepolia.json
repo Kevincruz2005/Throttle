@@ -336,5 +336,8 @@
       "PublicResolverV2": "0xdc4a563d00f5c3012b699794eb9e13a561be386f",
       "MockUSDC": "0x240b0316df57887dbbe58b586508b19e633a14aa"
     }
+  },
+  "web": {
+    "url": "https://throttle-ruddy.vercel.app"
   }
 }

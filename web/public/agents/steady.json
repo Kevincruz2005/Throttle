@@ -10,6 +10,10 @@
       "version": "v1"
     },
     {
+      "name": "web",
+      "endpoint": "https://throttle-ruddy.vercel.app/?name=steady.throttle-kevin.eth"
+    },
+    {
       "name": "agentWallet",
       "endpoint": "eip155:11155111:0x172F24C1bD597e7292e3B7e7C9708d10ffA3f40D"
     },

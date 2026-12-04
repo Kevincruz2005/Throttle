@@ -10,6 +10,10 @@
       "version": "v1"
     },
     {
+      "name": "web",
+      "endpoint": "https://throttle-ruddy.vercel.app/?name=slicer.throttle-kevin.eth"
+    },
+    {
       "name": "agentWallet",
       "endpoint": "eip155:11155111:0x2baC3f9c63Bc5B397AD04f7ee8fF039d395FA51c"
     },
