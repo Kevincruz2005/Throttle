@@ -12,3 +12,9 @@ runs/
 *.sqlite
 *.sqlite-*
 .DS_Store
+
+# local notes, not part of the repo
+/BUILD.md
+/ai-usage.md
+/docs/
+/planning/
