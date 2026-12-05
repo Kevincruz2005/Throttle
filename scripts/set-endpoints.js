@@ -1,5 +1,5 @@
 // Point each agent's ERC-8004 agentURI at the hosted registration file and set its ENSIP-26 web endpoint
-// (`agent-endpoint[web]` → the verifier opened on that name). Site URL from deployments `web.url`.
+// (`agent-endpoint[web]` → the verifier opened on that name), then `agent-endpoint[mcp]` → the hosted MCP. Site URL from deployments `web.url`.
 //   node --env-file=.env scripts/set-endpoints.js      (live only after the human gate; resumable)
 import { parseAbi } from 'viem';
 import { getEnsText } from 'viem/actions';
@@ -17,7 +17,7 @@ const send = async (req) => {
   return { tx: hash, gasUsed: r.gasUsed };
 };
 
-for (const label of ['steady', 'slicer', 'llm']) {
+for (const label of ['steady', 'slicer', 'llm'].filter((l) => !dep.core[`stewardPrune_${l}`])) { // a pruned name no longer resolves
   const name = `${label}.${PARENT}`, agentId = BigInt(dep.core[`erc8004_${label}`].agentId);
   const uri = `${site}/agents/${label}.json`, web = `${site}/?name=${name}`;
   await step(`agentUri_${label}`, async () => {
@@ -38,4 +38,17 @@ for (const label of ['steady', 'slicer', 'llm']) {
   const file = await (await fetch(uri)).json();
   if (file.registrations?.[0]?.agentId !== Number(agentId) || !file.services.some((s) => s.endpoint === name)) throw new Error(`${name}: hosted file does not match`);
   console.log(`${name}: tokenURI ${tu}; agent-endpoint[web] ${ep}; hosted file ok`);
+}
+
+// ENSIP-26 MCP endpoint: the hosted read-only MCP (mcp/http.js), so whoever finds an agent by name can query it from any MCP client
+for (const label of ['mandate-1', 'steady', 'slicer']) {
+  const name = `${label}.${PARENT}`, mcp = `${site}/mcp`;
+  await step(`mcpEndpoint_${label}`, async () => {
+    const r = await send({ address: resolver, abi: resAbi, functionName: 'setText', args: [label, 'agent-endpoint[mcp]', mcp] });
+    log(`ENSIP-26 setText ${name} agent-endpoint[mcp] = ${mcp}`, 'PRINCIPAL → ThrottleResolver', r.tx);
+    return r;
+  });
+  const ep = await getEnsText(pub, { name, key: 'agent-endpoint[mcp]', universalResolverAddress: UR });
+  if (ep !== mcp) throw new Error(`${name}: agent-endpoint[mcp] reads ${ep}`);
+  console.log(`${name}: agent-endpoint[mcp] ${ep}`);
 }
