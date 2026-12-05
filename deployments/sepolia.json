@@ -811,6 +811,15 @@
     "mcpEndpoint_slicer": {
       "tx": "0x569a68082d1f51ace6d3de8e101b889b6f929aa396f1f4aea755e004872bbfe6",
       "gasUsed": "371491"
+    },
+    "topName_resolver": {
+      "address": "0xfd1ee3be8a398bd491882ba73998a166318fcd4a",
+      "tx": "0x450bb4d01643a117f143d7144c9b1b2cbbb312861844b36e6876cbf5431dc4ff",
+      "gasUsed": "10354666"
+    },
+    "topName_register": {
+      "tx": "0xfb4390e39a9aa228c9385d9c2dd3b7caf2eff26eea4914538936770dedfca2a0",
+      "gasUsed": "495100"
     }
   },
   "ens": {
