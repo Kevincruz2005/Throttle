@@ -45,10 +45,12 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 |---|---|---|
 | `ThrottleGate` | Mandates, seats, AIMD windows, fleet capacity, fault classification, refunds on market faults, portability | `contracts/src/ThrottleGate.sol` |
 | `ThrottleHook` | v4 hook: refuses swaps when spot deviates from its TWAP, or when one swap moves the price more than the mandate allows | `contracts/src/ThrottleHook.sol` |
+| `ThrottleRouterHook` | v4 hook for a dynamic-fee pool: prices congestion (distance from the TWAP and ticks used this block), discounts clean agents' trades back toward the TWAP, caps agent price movement per block | `contracts/src/ThrottleRouterHook.sol` |
 | `ThrottleResolver` | ENS resolver: every agent's subname answers live `throttle.*` text records read straight from the gate | `contracts/src/ThrottleResolver.sol` |
+| `ThrottleTopResolver` | ENS resolver for `top.throttle-kevin.eth`: answers as the fleet's agent with the largest live window | `contracts/src/ThrottleTopResolver.sol` |
 | Agents | Rule-based (`steady`, `slicer`) and an LLM agent with an injectable news feed | `agent/` |
 | Relayer | Pays gas for Bloxchain meta-txs, only for genuine Bloxchain accounts; exactly-once outbox | `relayer/` |
-| MCP server | Outside agents read a mandate by ENS name, quote, build and submit a signed intent (holds no keys) | `mcp/server.js` |
+| MCP server | Outside agents read a mandate by ENS name, quote, build and submit a signed intent (holds no keys); a read-only copy is hosted and published in each agent's ENS record | `mcp/server.js`, `mcp/http.js` |
 | Web | Fleet dashboard, Owner console (approve / cancel held trades), launcher | `web/` |
 
 ## Sponsor integrations
@@ -70,6 +72,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 - **Agent identity.** Each agent is registered in ERC-8004 (agent ids 11598, 11599, 11600) and linked to its ENS name with an ENSIP-25 `agent-registration` record; its web endpoint is published as an ENSIP-26 `agent-endpoint[web]` record.
 - **Outside agents find the agent by name.** Each name publishes an ENSIP-26 `agent-endpoint[mcp]` record pointing to the hosted, read-only MCP (`mcp/http.js`). Its `read_mandate`, `status` and `quote` tools take an ENS name and resolve everything else, so a client that knows only `steady.throttle-kevin.eth` can find the endpoint and ask what the agent may trade right now.
 - **ENS is the fleet's control plane.** The principal writes fleet policy as text records on `mandate-1.throttle-kevin.eth` (`throttle.policy.maxAgentFaults`, `hireMinWindow`, `hireIfSuspended`, `maxFleet`, and the `throttle.fleet` list; `scripts/ens-policy.js`). The steward (`agent/steward.js`) reads the policy and every agent's live records only through the Universal Resolver and decides keep, prune or hire, naming the record behind each decision. Change one record and the decisions change. The launcher's "Check agent by ENS name" applies the same rule before hiring, which refuses suspended agents (the gate's portability does not check suspension). With `--execute` the steward acts: the subnames live in an ENSv2 `UserRegistry` where the steward key holds only the `UNREGISTER` role (it cannot register, change resolvers or touch the parent; `scripts/ens-registry.js`), and it removed `llm.throttle-kevin.eth` live because the agent is suspended. steady and slicer were kept.
+- **Hire the best agent by name.** `top.throttle-kevin.eth` always resolves to the fleet's best agent right now: the active, unsuspended agent with the largest live window among those in the `throttle.fleet` policy record. Its address is that agent's wallet, its `throttle.*` records are that agent's, and `throttle.top` says which one it is (`ThrottleTopResolver.sol`). When an agent is suspended or removed from the fleet list, the name moves to the next one with no transaction.
 
 ## Live proofs on Sepolia
 
@@ -92,6 +95,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 | Subnames moved to a registry where the steward may only remove names | [`0x29c5b887…`](https://sepolia.etherscan.io/tx/0x29c5b887921381983585dc7f8f3a2daf52e0c765a3460e0e5cb899532017142c) |
 | Steward reads the ENS policy and removes the suspended `llm` subname | [`0x92657716…`](https://sepolia.etherscan.io/tx/0x9265771600e5605794babe8e87026e74f1b51d842ad2b8f1f098135911a2e6a9) |
 | `steady.throttle-kevin.eth` publishes its MCP endpoint (`agent-endpoint[mcp]`) | [`0x4812d9aa…`](https://sepolia.etherscan.io/tx/0x4812d9aa5d1ed9f88ce99db2aade790f1ed1b9f785c955eae3cf4e7705bb06a0) |
+| `top.throttle-kevin.eth` registered to a resolver that always answers as the best agent (now `steady`) | [`0x450bb4d0…`](https://sepolia.etherscan.io/tx/0x450bb4d01643a117f143d7144c9b1b2cbbb312861844b36e6876cbf5431dc4ff), [`0xfb4390e3…`](https://sepolia.etherscan.io/tx/0xfb4390e39a9aa228c9385d9c2dd3b7caf2eff26eea4914538936770dedfca2a0) |
 | Ceiling raise requested behind a 24 h time lock | [`0xdab9e28c…`](https://sepolia.etherscan.io/tx/0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b) |
 | Early approve of that raise, mined and reverted `BeforeReleaseTime` | [`0x1cba2c4b…`](https://sepolia.etherscan.io/tx/0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37) |
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
