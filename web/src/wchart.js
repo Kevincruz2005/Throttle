@@ -34,7 +34,7 @@ export function toSteps(events, floor = 0) {
     if (wc) { W = wc.W; S = wc.S; }
     const kind = evs.some((e) => e.kind === 'Suspended') ? 'susp' : ref ? (ref.fault === 1 ? 'agent' : 'market') : fill ? 'clean' : 'change';
     if (!steps.length && kind === 'change' && before === 0) { start = W; startS = S; continue; } // enrolment (0 → floor) is where the chart starts, not a trade
-    steps.push({ tx, t: evs[0].t, block: evs[0].block, kind, before, W, reason: ref?.reason, amountIn: (fill ?? ref)?.amountIn, why: wc?.why, S, phase: phaseOf(wcs) });
+    steps.push({ tx, t: evs[0].t, block: evs[0].block, kind, before, W, reason: ref?.reason, amountIn: (fill ?? ref)?.amountIn, amountOut: fill?.amountOut, why: wc?.why, S, phase: phaseOf(wcs) });
   }
   return { start, startS, steps };
 }

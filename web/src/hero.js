@@ -2,6 +2,7 @@
 import { readState } from '../../agent/market.js';
 import { seatView } from '../../agent/precheck.js';
 import { loadHistory } from './history.js';
+import { mountGate } from './gate.js';
 import { el } from './ui.js';
 import { mountWindowChart, toSteps, usd } from './wchart.js';
 
@@ -18,7 +19,7 @@ export function startHero(pub, cfg) {
     return Number(s.mandate.floor);
   }).catch((e) => { $('hNote').textContent = `Couldn't reach Sepolia: ${e.shortMessage ?? e.message}`; return 0; });
   loadHistory(pub, cfg)
-    .then(({ events }) => hero.update(toSteps(events.filter((e) => e.m === m && e.acct === acct)), { animate: false }))
+    .then(({ events }) => { const data = toSteps(events.filter((e) => e.m === m && e.acct === acct)); hero.update(data, { animate: false }); mountGate($('gate'), data); })
     .then(() => seat).then((floor) => { if (floor) hero.setFloor(floor); })
     .catch((e) => { $('horizon').append(el('p', 'empty', `Couldn't load the history: ${e.shortMessage ?? e.message}`)); });
 }

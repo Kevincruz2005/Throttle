@@ -157,14 +157,27 @@ main { display: block; }
 
 /* ---------- landing: hero with the live horizon ---------- */
 .hero { padding: 40px 0 0; overflow: hidden; }
-.hero .display { max-width: 22ch; font-size: clamp(44px, 5.3vw, 84px); } /* two lines on a laptop, so the live chart is in the first view */
-.hero-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: end; margin-top: 22px; }
+.hero .display { max-width: 22ch; font-size: clamp(44px, 5.3vw, 84px); }
+.hero-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: end; }
+.hero-head .display { max-width: none; font-size: clamp(44px, 4.7vw, 76px); }
+.gate { margin: 0; display: grid; gap: 6px; }
+.gate svg { width: 100%; height: 124px; display: block; }
+.g-track { stroke: var(--hairline); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
+.g-jaw rect { fill: var(--ink); }
+.g-tok circle { fill: var(--earned); stroke: var(--ink); stroke-width: 1.5; transition: fill 200ms, stroke 200ms; }
+.g-tok.af circle { fill: var(--agent-fault); stroke: var(--agent-fault); }
+.g-tok.mf circle { fill: var(--panel); stroke: var(--market-fault); stroke-width: 3.5; }
+.gate figcaption { display: grid; gap: 2px; font-size: 14px; }
+.g-now { font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; min-height: 2.7em; line-height: 1.35; }
+.g-sub { color: var(--ink-muted); font-size: 13px; }
+@media (max-width: 1000px) { .hero-head { grid-template-columns: minmax(0, 1fr); } .gate { display: none; } }
+.hero-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: end; margin-top: 14px; }
 .hero .lead { margin: 0 0 24px; max-width: 46ch; font-size: 19px; }
 .ctas { display: flex; gap: 16px; flex-wrap: wrap; }
 .gauge-card { border-left: 1.5px solid var(--ink); padding: 4px 0 6px 24px; }
 .gauge-card .who { font: 500 13.5px var(--mono); color: var(--ink-muted); }
 .gauge-card .big { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 6px; }
-.gauge-card .big .num { font-size: clamp(56px, 6.4vw, 92px); line-height: .9; }
+.gauge-card .big .num { font-size: clamp(56px, 5.4vw, 80px); line-height: .9; }
 .gauge-card .big small { font-weight: 600; font-size: 20px; }
 .gauge-card p { font-size: 15px; color: var(--ink-muted); margin: 0; max-width: 30ch; }
 .horizon { position: relative; margin-top: 12px; height: clamp(180px, 20vw, 260px); border-bottom: 1.5px solid var(--ink); }

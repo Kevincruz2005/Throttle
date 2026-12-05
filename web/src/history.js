@@ -30,7 +30,7 @@ const norm = (l) => {
   const a = l.args, e = { kind: l.eventName, block: Number(l.blockNumber), idx: l.logIndex, tx: l.transactionHash, m: String(a.mandateId), acct: a.account.toLowerCase() };
   if (e.kind === 'WindowChanged') Object.assign(e, { oldW: Number(a.oldW), W: Number(a.newW), S: Number(a.S), why: a.why });
   if (e.kind === 'Refused') Object.assign(e, { reason: REASONS[a.reason] ?? a.reason, fault: Number(a.fault), amountIn: String(a.amountIn) });
-  if (e.kind === 'Filled') Object.assign(e, { amountIn: String(a.amountIn), impactBps: Number(a.impactBps) });
+  if (e.kind === 'Filled') Object.assign(e, { amountIn: String(a.amountIn), amountOut: String(a.amountOut), impactBps: Number(a.impactBps) });
   return e;
 };
 
@@ -55,7 +55,7 @@ export async function eventsSince(pub, cfg, mandateIds, from) {
 }
 
 export async function loadHistory(pub, cfg, note = () => {}) {
-  const key = `throttle.replay.${cfg.gate}.${cfg.mandateIds}`, head = await pub.getBlockNumber();
+  const key = `throttle.replay.v2.${cfg.gate}.${cfg.mandateIds}`, head = await pub.getBlockNumber();
   let cache = { to: cfg.deployBlock - 1, events: [], ts: {} };
   try { const c = JSON.parse(localStorage.getItem(key)); if (c?.events) cache = c; } catch { /* no cache */ }
   const from = BigInt(cache.to) + 1n, notes = [];
