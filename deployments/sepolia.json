@@ -855,6 +855,7 @@
     }
   },
   "web": {
-    "url": "https://throttle-ruddy.vercel.app"
+    "url": "https://throttle-ruddy.vercel.app",
+    "relayerUrl": "https://throttle-relayer-3474e9.azurewebsites.net"
   }
 }

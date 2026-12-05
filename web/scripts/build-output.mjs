@@ -3,6 +3,9 @@
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { build as vite } from 'vite';
 import { build as rolldown } from 'rolldown';
+import dep from '../../deployments/sepolia.json' with { type: 'json' };
+
+process.env.VITE_RELAYER_URL ??= dep.web.relayerUrl; // the hosted relayer (scripts/build-relayer.mjs); unset = the local one
 
 const web = new URL('../', import.meta.url), out = new URL('.vercel/output/', web), func = new URL('functions/mcp.func/', out);
 rmSync(out, { recursive: true, force: true });
