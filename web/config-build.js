@@ -35,6 +35,7 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
     parent: dep.ens.name, resolver: core.ensResolver.address, topResolver: core.topName_resolver?.address, // top.<parent>: ThrottleTopResolver
     universalResolver: dep.ens.ensv2.UniversalResolver,
     erc8004Registry: '0x8004A818BFB912233c491871b3d84c89A494BD9e',
+    reputationRegistry: '0x8004B663056A597Dffe9eCcC1965A193B7388713', attestor: core.attestor_deploy?.address, // ThrottleAttestor: ERC-8004 reviews from the gate
     stateView: '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c',
     accounts, agents,
     labels: Object.keys(accounts),

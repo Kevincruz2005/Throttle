@@ -2,7 +2,7 @@
 import { getEnsAddress, getEnsResolver, getEnsText } from 'viem/actions';
 import { keccak256, toBytes, zeroAddress } from 'viem';
 import { GuardController } from '@bloxchain/sdk';
-import { gateAbi, registryAbi } from './chain.js';
+import { gateAbi, registryAbi, reputationAbi } from './chain.js';
 import { AGENT_KEYS, MANDATE_KEYS, ensip25Key, erc7930, parseContext, parseRegistration, policyHash } from './lib.js';
 
 const AGENT_ROLE = keccak256(toBytes('AGENT')); // role name used by scripts/lib.js agentWiring
@@ -143,6 +143,15 @@ export async function verify(rawName, { pub, cfg, fetchFn = fetch, base = '/', a
       checks.push(why.length ? R('fail', 'ENSIP-25 (ERC-8004 both ways)', why.join('; '))
         : warn ? R('warn', 'ENSIP-25 (ERC-8004 both ways)', `agent ${id8}: ${key} = "${rec}"; ${warn}`)
         : R('pass', 'ENSIP-25 (ERC-8004 both ways)', `agent ${id8}: tokenURI file names ${name}, and ${key} = "${rec}"`));
+      if (cfg.attestor && seat) { // f. the ERC-8004 reputation ThrottleAttestor posted, against the seat read above
+        const n = await pub.readContract({ address: cfg.reputationRegistry, abi: reputationAbi, functionName: 'getLastIndex', args: [BigInt(id8), cfg.attestor] });
+        if (n) {
+          const [value, , , status] = await pub.readContract({ address: cfg.reputationRegistry, abi: reputationAbi, functionName: 'readFeedback', args: [BigInt(id8), cfg.attestor, n] });
+          const usable = seat.active && !seat.suspended ? seat.W : 0n, tUSD = (v) => `${Number(v) / 1e6} tUSD`;
+          checks.push(value === usable ? R('pass', 'ERC-8004 reputation earned at the gate', `agent ${id8}, review #${n} by ThrottleAttestor (no owner): ${tUSD(value)}, ${status}; the gate lets it use ${tUSD(usable)} now`)
+            : R('warn', 'ERC-8004 reputation earned at the gate', `review #${n} says ${tUSD(value)}, ${status}; the window changed since (now ${tUSD(usable)}). Anyone can post a fresh review: attest("${name.split('.')[0]}", ${id8}) on ${cfg.attestor}, once per epoch`));
+        }
+      }
     }
   } catch (e) { checks.push(R('fail', 'ENSIP-25 (ERC-8004 both ways)', e.shortMessage ?? e.message)); }
 

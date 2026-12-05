@@ -20,5 +20,6 @@ export const gateAbi = parseAbi([
   'event Suspended(uint256 indexed mandateId, address indexed account)',
 ]);
 export const registryAbi = parseAbi(['function tokenURI(uint256) view returns (string)', 'function getAgentWallet(uint256) view returns (address)']);
+export const reputationAbi = parseAbi(['function getLastIndex(uint256 agentId, address clientAddress) view returns (uint64)', 'function readFeedback(uint256 agentId, address clientAddress, uint64 feedbackIndex) view returns (int128 value, uint8 valueDecimals, string tag1, string tag2, bool isRevoked)']);
 export const erc20Abi = parseAbi(['function approve(address,uint256) returns (bool)', 'function mint(address to, uint256 amount)', 'function owner() view returns (address)']);
 export const accountAbi = parseAbi(['function owner() view returns (address)', 'function getRecovery() view returns (address)']);
