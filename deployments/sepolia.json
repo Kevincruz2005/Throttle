@@ -840,6 +840,38 @@
       "wallet": "0x2baC3f9c63Bc5B397AD04f7ee8fF039d395FA51c",
       "tx": "0x0bee077da2ff370157e83254d673df27f01a9c66849b94f030adadd5fec5dd43",
       "gasUsed": "373117"
+    },
+    "attestor_deploy": {
+      "address": "0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0",
+      "tx": "0x9c774cba8c7bbba99b9d0ec42d48ea84104cbf617ee4ad61b7e6a408f106eac1",
+      "gasUsed": "9405549"
+    },
+    "attest_steady": {
+      "agentId": "11598",
+      "value": "52417370",
+      "status": "active",
+      "feedbackIndex": "1",
+      "tx": "0x9dd48e562e91054472f7771b7a7c68a38ceec236b73ab2ecac7b2be1ae234744",
+      "gasUsed": "1009971",
+      "block": "12273783"
+    },
+    "attest_slicer": {
+      "agentId": "11599",
+      "value": "50000000",
+      "status": "active",
+      "feedbackIndex": "1",
+      "tx": "0x1b2358a4ff32fa212eb6e3ec6506b4695016663672824556cfa4bea01b3726a6",
+      "gasUsed": "1009971",
+      "block": "12273784"
+    },
+    "attest_llm": {
+      "agentId": "11600",
+      "value": "0",
+      "status": "suspended",
+      "feedbackIndex": "1",
+      "tx": "0x59d9d5db30cb1c72bd2da2ffb18ec6efda3d8b79a6439d60b5739c2fa4f104cd",
+      "gasUsed": "1009918",
+      "block": "12273785"
     }
   },
   "ens": {
