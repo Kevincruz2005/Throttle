@@ -66,7 +66,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 
 ### Bloxchain Protocol
 - **Each agent trades from its own Bloxchain `BasicAccount`.** The agent key can only sign `gate.swap` (fast path) or *request* `gate.swapEscalated` (held path); every other selector and target is rejected by the account (`relayer/wiring.js`).
-- **Review before settle.** A trade above the agent's window but within the ceiling is held as a time-locked request; only the Owner can approve it (meta-tx, relayed) or **cancel** it. Admin changes such as raising a ceiling go through a 24 h time lock.
+- **Review before settle.** A trade above the agent's window but within the ceiling is held as a time-locked request; only the Owner can approve it (meta-tx, relayed) or **cancel** it. Admin changes such as raising a ceiling go through a 24 h time lock: on Sepolia an early approve was mined and reverted, and the same approve went through once the lock released.
 - **Key compromise.** If an agent key leaks, the Owner swaps it for a new one in one role batch; the old key's next swap is rejected by the account and the agent keeps its seats and earned windows (`scripts/key-drill.js`).
 - **Relayer safety.** The relayer only pays for accounts whose runtime code hash equals the official Bloxchain clone and that hold the BROADCASTER role (`relayer/server.js`).
 
@@ -107,6 +107,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 | ERC-8004 review of `llm` by `ThrottleAttestor`: 0, suspended (the gate keeps its 50 tUSD window for recovery) | [`0x59d9d5db…`](https://sepolia.etherscan.io/tx/0x59d9d5db30cb1c72bd2da2ffb18ec6efda3d8b79a6439d60b5739c2fa4f104cd) |
 | Ceiling raise requested behind a 24 h time lock | [`0xdab9e28c…`](https://sepolia.etherscan.io/tx/0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b) |
 | Early approve of that raise, mined and reverted `BeforeReleaseTime` | [`0x1cba2c4b…`](https://sepolia.etherscan.io/tx/0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37) |
+| The same raise approved once the 24 h lock released: mandate 1 ceiling 1,000 → 2,000 tUSD | [`0xee379f6c…`](https://sepolia.etherscan.io/tx/0xee379f6c0926882a88207d0888c40c8e6413a0a9d3440594cc774f96db43047d) |
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
 | Steady enrolled there with earned trust (S = half its best window) | [`0x4f1c7521…`](https://sepolia.etherscan.io/tx/0x4f1c752176da7dab701eada22f236327a6a1afca9c747fc033fd7af3ec15513e) |
 
