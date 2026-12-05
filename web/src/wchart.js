@@ -8,24 +8,35 @@ export const usd = (v, d = 2) => (Number(v) / 1e6).toLocaleString(undefined, { m
 export const REASON_WORDS = { OVER_WINDOW: 'larger than its window', POOL_NOT_ALLOWED: "a pool this mandate doesn't allow", DEADLINE: 'past its deadline', COOLDOWN: 'too soon after its last trade',
   SUSPENDED: 'the agent is suspended', SPOT_DEVIATES: 'the price was pushed away from its average', IMPACT_EXCEEDED: 'the trade would move the price too far', MIN_OUT: 'the price moved past its limit' };
 const KIND_WORDS = { clean: 'Clean trade', agent: "Agent's fault", market: "Market's fault", susp: 'Suspended', change: 'Window changed' };
+// TCP phases, read from the gate's own WindowChanged reasons (WindowMath: grow doubles below S, else adds a step; halve; decay)
+export const PHASE_WORDS = { ss: 'Slow start ×2', ai: 'Additive increase', md: 'Halved ×½', decay: 'Idle decay' };
+const PHASE_LONG = { ss: 'Slow start: below the threshold S the window doubles', ai: 'Additive increase: credit filled the window, so it grew by one step',
+  md: "Multiplicative decrease: the agent's own fault halved the window", decay: 'Idle decay: an unused window shrinks toward the floor' };
+/** WindowChanged events of one transaction ({ why, oldW, S }) → its TCP phase, or null (enrol, pause, reinstate, no change). */
+export function phaseOf(wcs) {
+  const w = wcs.at(-1);
+  if (!w) return null;
+  if (w.why === 'grow') return wcs.some((e) => e.why === 'grow' && e.oldW < e.S) ? 'ss' : 'ai';
+  return { halve: 'md', decay: 'decay' }[w.why] ?? null;
+}
 
 /** Gate events (replay.js norm(), one account, in order) → { start, steps }: one step per transaction, W after it. */
 export function toSteps(events, floor = 0) {
   const byTx = new Map();
   for (const e of events) (byTx.get(e.tx) ?? byTx.set(e.tx, []).get(e.tx)).push(e);
   const firstW = events.find((e) => e.kind === 'WindowChanged');
-  let W = firstW ? firstW.oldW : floor;
-  let start = W;
+  let W = firstW ? firstW.oldW : floor, S = firstW ? firstW.S : 0;
+  let start = W, startS = S;
   const steps = [];
   for (const [tx, evs] of byTx) {
-    const wc = evs.filter((e) => e.kind === 'WindowChanged').at(-1), ref = evs.find((e) => e.kind === 'Refused'), fill = evs.find((e) => e.kind === 'Filled');
+    const wcs = evs.filter((e) => e.kind === 'WindowChanged'), wc = wcs.at(-1), ref = evs.find((e) => e.kind === 'Refused'), fill = evs.find((e) => e.kind === 'Filled');
     const before = W;
-    if (wc) W = wc.W;
+    if (wc) { W = wc.W; S = wc.S; }
     const kind = evs.some((e) => e.kind === 'Suspended') ? 'susp' : ref ? (ref.fault === 1 ? 'agent' : 'market') : fill ? 'clean' : 'change';
-    if (!steps.length && kind === 'change' && before === 0) { start = W; continue; } // enrolment (0 → floor) is where the chart starts, not a trade
-    steps.push({ tx, t: evs[0].t, block: evs[0].block, kind, before, W, reason: ref?.reason, amountIn: (fill ?? ref)?.amountIn, why: wc?.why });
+    if (!steps.length && kind === 'change' && before === 0) { start = W; startS = S; continue; } // enrolment (0 → floor) is where the chart starts, not a trade
+    steps.push({ tx, t: evs[0].t, block: evs[0].block, kind, before, W, reason: ref?.reason, amountIn: (fill ?? ref)?.amountIn, why: wc?.why, S, phase: phaseOf(wcs) });
   }
-  return { start, steps };
+  return { start, startS, steps };
 }
 
 function node(tag, attrs, parent) {
@@ -35,7 +46,7 @@ function node(tag, attrs, parent) {
   return n;
 }
 
-/** Mount a chart into `box`. opts: { size: 'hero'|'standard'|'mini', name, floor, table: bool }. Returns { update(data, { animate }) }. */
+/** Mount a chart into `box`. opts: { size: 'hero'|'standard'|'mini', name, floor, table: bool, tcp: bool (threshold S and phase labels) }. Returns { update(data, { animate }) }. */
 export function mountWindowChart(box, opts = {}) {
   const size = opts.size ?? 'standard';
   box.classList.add('chart-wrap');
@@ -52,7 +63,7 @@ export function mountWindowChart(box, opts = {}) {
   }
   function renderTable() {
     if (!tableBox || tableBox.hidden) return;
-    const rows = data.steps.slice().reverse().map((s) => `<tr><td>${new Date(s.t).toLocaleString()}</td><td>${KIND_WORDS[s.kind]}${s.reason ? ` (${s.reason})` : ''}</td><td class="n">${usd(s.before)} → ${usd(s.W)}</td><td><a class="tx" href="${EXPLORER}${s.tx}" target="_blank" rel="noopener">${s.tx.slice(0, 10)}…</a></td></tr>`);
+    const rows = data.steps.slice().reverse().map((s) => `<tr><td>${new Date(s.t).toLocaleString()}</td><td>${KIND_WORDS[s.kind]}${s.reason ? ` (${s.reason})` : ''}${s.phase ? `, ${PHASE_WORDS[s.phase].toLowerCase()}` : ''}</td><td class="n">${usd(s.before)} → ${usd(s.W)}</td><td><a class="tx" href="${EXPLORER}${s.tx}" target="_blank" rel="noopener">${s.tx.slice(0, 10)}…</a></td></tr>`);
     tableBox.innerHTML = `<table><thead><tr><th>Time</th><th>Event</th><th class="n">Window (tUSD)</th><th>Transaction</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="4">No trades yet.</td></tr>'}</tbody></table>`;
   }
 
@@ -66,7 +77,8 @@ export function mountWindowChart(box, opts = {}) {
     node('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: 'var(--hatch)', 'stroke-width': 2 }, pat);
     const { start, steps } = data, vals = [start, ...steps.map((s) => s.W)];
     if (k < 1 && vals.length > 1) vals[vals.length - 1] = steps.at(-1).before + (steps.at(-1).W - steps.at(-1).before) * k;
-    const max = Math.max(...vals, opts.floor ?? 0, 1) * 1.3;
+    const sv = opts.tcp && steps.length ? [data.startS ?? steps[0].S, ...steps.map((s) => s.S)] : [];
+    const max = Math.max(...vals, ...sv, opts.floor ?? 0, 1) * 1.3;
     const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b, n = steps.length + 1;
     const x = (i) => L + (i / n) * (R - L), y = (v) => B - (v / max) * (B - T);
     const top = max / 1e6, raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw) * 1e6;
@@ -93,7 +105,33 @@ export function mountWindowChart(box, opts = {}) {
       node('rect', { x: x(sIdx + 1), y: T, width: R - x(sIdx + 1), height: B - T, fill: `url(#hatch-${opts.uid ?? 'c'})` }, g);
       node('text', { class: 'lbl', x: x(sIdx + 1) + 8, y: T + 14 }, g).textContent = 'Suspended';
     }
+    if (sv.length) { // the threshold S (TCP's ssthresh), stepped like the window
+      let sd = `M${L} ${y(sv[0])}`;
+      sv.slice(1).forEach((v, i) => { sd += `H${x(i + 1)}V${y(v)}`; });
+      node('path', { class: 'thresh', d: `${sd}H${R}` }, g);
+      node('text', { class: 'lbl', x: size === 'hero' ? R - 32 : R, y: y(sv.at(-1)) - 6, 'text-anchor': 'end' }, g).textContent = `Threshold S ${usd(sv.at(-1), 0)}`;
+    }
     node('path', { class: 'line', d }, g);
+    if (sv.length && size !== 'mini') { // phase labels under the line: one per run of the same phase, each halving on its own
+      const runs = [];
+      steps.forEach((s, i) => { const r = runs.at(-1); if (!s.phase) return; if (r && r.phase === s.phase && s.phase !== 'md') r.end = i; else runs.push({ phase: s.phase, start: i, end: i }); });
+      // place each label under its run, measured: on a collision move down a row, else drop it (the tooltip still names the phase)
+      const hit = (a, b) => a.x < b.x + b.width + 4 && b.x < a.x + a.width + 4 && a.y < b.y + b.height && b.y < a.y + a.height;
+      const placed = [...svg.querySelectorAll('.lbl')].map((t) => t.getBBox());
+      for (const r of runs) {
+        const live = r.end === steps.length - 1;
+        if (live && k < 1) continue; // lands with the new step
+        const held = r.phase === 'md' && vals[r.start + 1] === vals[r.start]; // halve clamped to the floor: S halved, W held
+        const pop = anim || (live && popLast);
+        const t = node('text', { class: `phase${pop ? ' in' : ''}`, x: x(r.start + 1) + 6, y: Math.min(B - 6, y(vals[r.start + 1]) + 20), ...(pop ? { style: `animation-delay:${anim ? (0.3 + (r.start + 1) / n).toFixed(2) : 0.1}s` } : {}) }, svg);
+        t.textContent = held ? 'Halved, floor holds' : PHASE_WORDS[r.phase];
+        let bb = t.getBBox();
+        if (bb.x + bb.width > R - 4) { t.setAttribute('x', R - 4 - bb.width); bb = t.getBBox(); }
+        for (let i = 0; i < 2 && placed.some((o) => hit(o, bb)); i++) { t.setAttribute('y', Number(t.getAttribute('y')) + 17); bb = t.getBBox(); }
+        if (placed.some((o) => hit(o, bb)) || bb.y + bb.height > B + 2) { t.remove(); continue; }
+        placed.push(bb);
+      }
+    }
     if (size !== 'hero' && size !== 'mini') node('line', { class: 'axis', x1: L, x2: R, y1: B, y2: B }, svg);
     // markers, then hit areas (hover shows details, click opens the transaction)
     steps.forEach((s, i) => {
@@ -113,7 +151,7 @@ export function mountWindowChart(box, opts = {}) {
       const hit = node('rect', { class: 'hit', x: x(i + 1) - (R - L) / n / 2, y: T - 24, width: Math.max(24, (R - L) / n), height: B - T + 24 }, a);
       const show = () => {
         tip.hidden = false;
-        tip.innerHTML = `<b>${KIND_WORDS[s.kind]}</b>${s.reason ? `: ${REASON_WORDS[s.reason] ?? s.reason}` : ''}<br>Window ${usd(s.before)} → ${usd(s.W)} tUSD<br><span class="muted">${new Date(s.t).toLocaleString()} · click for the transaction</span>`;
+        tip.innerHTML = `<b>${KIND_WORDS[s.kind]}</b>${s.reason ? `: ${REASON_WORDS[s.reason] ?? s.reason}` : ''}${s.phase && opts.tcp ? `<br>${PHASE_LONG[s.phase]}` : ''}<br>Window ${usd(s.before)} → ${usd(s.W)} tUSD<br><span class="muted">${new Date(s.t).toLocaleString()} · click for the transaction</span>`;
         const bx = box.getBoundingClientRect(), hx = hit.getBoundingClientRect();
         tip.style.left = `${Math.min(bx.width - 290, Math.max(0, hx.left - bx.left + hx.width / 2 - 110))}px`;
         tip.style.top = `${Math.max(0, y(vals[i + 1]) * (bx.height / h) - 96)}px`;

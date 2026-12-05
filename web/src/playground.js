@@ -1,11 +1,12 @@
 // Landing page demo: the public playground (relayer/playground.js holds this agent's key on purpose; real agents sign their own).
 // The trade trace shows only what happened: stop 1 on click, stop 2 while the relayer works, stops 3-6 from the mined transaction's outcome.
+import { parseEventLogs } from 'viem';
 import { readState } from '../../agent/market.js';
 import { seatView } from '../../agent/precheck.js';
 import { RELAYER_URL } from './bx.js';
-import { REASONS, eventsSince } from './history.js';
+import { REASONS, abi, eventsSince } from './history.js';
 import { EXPLORER, el } from './ui.js';
-import { REASON_WORDS, mountWindowChart, toSteps, usd } from './wchart.js';
+import { REASON_WORDS, mountWindowChart, phaseOf, toSteps, usd } from './wchart.js';
 
 const $ = (id) => document.getElementById(id);
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,9 +56,9 @@ export function startPlayground(pub, cfg) {
     const evs = (await eventsSince(pub, cfg, [cfg.play.mandateId], cfg.play.block)).filter((e) => e.acct === acct);
     const all = toSteps(evs, floor);
     const recent = all.steps.slice(-14), cut = all.steps.length - recent.length;
-    mini.update({ start: cut ? all.steps[cut - 1].W : all.start, steps: recent }, { animate });
+    mini.update({ start: cut ? all.steps[cut - 1].W : all.start, startS: cut ? all.steps[cut - 1].S : all.startS, steps: recent }, { animate });
   };
-    mini = mountWindowChart($('pchart'), { size: 'standard', name: 'Playground agent, last 14 trades', table: true, uid: 'p', reveal: false });
+    mini = mountWindowChart($('pchart'), { size: 'standard', name: 'Playground agent, last 14 trades', table: true, uid: 'p', reveal: false, tcp: true });
   const seat = readSeat().catch((e) => { $('result').textContent = `Couldn't reach Sepolia: ${e.shortMessage ?? e.message}`; });
   loadHistory(false).then(() => seat).then(() => { if (floor) mini.setFloor(floor); })
     .catch((e) => { $('pchart').append(el('p', 'empty', `Couldn't load the history: ${e.shortMessage ?? e.message}`)); });
@@ -107,7 +108,10 @@ export function startPlayground(pub, cfg) {
   async function walk(body, action) {
     const o = body.outcome ?? {}, before = Number(body.before.W), after = Number(body.after.W), strikes = Number(body.after.strikes);
     const code = o.reason != null ? REASONS[Number(o.reason)] : null, fault = Number(o.fault ?? 0);
-    const block = await pub.getTransactionReceipt({ hash: body.hash }).then((x) => `block ${x.blockNumber.toLocaleString()}`).catch(() => 'mined');
+    const rc = await pub.getTransactionReceipt({ hash: body.hash }).catch(() => null), block = rc ? `block ${rc.blockNumber.toLocaleString()}` : 'mined';
+    // the TCP phase, from the gate's own WindowChanged events in this receipt
+    const phase = rc ? phaseOf(parseEventLogs({ abi, logs: rc.logs, eventName: 'WindowChanged' }).filter((l) => l.address.toLowerCase() === cfg.gate.toLowerCase())
+      .map((l) => ({ why: l.args.why, oldW: Number(l.args.oldW), S: Number(l.args.S) }))) : null;
     set(1, 'on', link(body.hash)); move(1);
     await wait(250); set(2, 'on', block); move(2);
     if (o.error || !o.event) {
@@ -125,13 +129,16 @@ export function startPlayground(pub, cfg) {
     else set(4, fault === 1 ? 'af' : HOOK.has(code) ? 'on' : 'mf', `${fault === 1 ? '▼ agent' : '◯ market'}: ${code}`);
     move(4);
     await wait(250);
-    if (after !== before) { set(5, 'on', `${usd(before)} → ${usd(after)}`); move(5); } else set(5, 'skipped', 'unchanged');
+    const sign = { ss: '×2 ', ai: '+ ', md: '×½ ', decay: '' }[phase] ?? '';
+    if (after !== before) { set(5, 'on', `${sign}${usd(before)} → ${usd(after)}`); move(5); } else set(5, 'skipped', 'unchanged');
     showSeat(body.after);
     setTimeout(() => rail.classList.remove('live'), 600); // the token leaves so the decisive stop's colour shows
     const words = REASON_WORDS[code] ?? code;
-    if (o.event === 'Filled') result(after !== before ? `Filled. The window went from ${usd(before)} to ${usd(after)} tUSD.` : `Filled. The window stays at ${usd(after)} tUSD until its credit reaches the window.`, '', 'From the mined receipt.');
+    const grew = phase === 'ss' ? 'Slow start: below the threshold S, the window doubled' : phase === 'ai' ? 'Additive increase: the window grew by one step' : 'The window went';
+    if (o.event === 'Filled') result(after > before ? `Filled. ${grew} from ${usd(before)} to ${usd(after)} tUSD.` : `Filled. The window stays at ${usd(after)} tUSD until its credit reaches the window.`, '', 'From the mined receipt.');
     else if (fault === 1 && body.after.suspended) result('Suspended after 3 agent faults this epoch. Only the mandate\'s owner can reinstate it.', 'af', 'From the mined receipt.');
-    else if (fault === 1) result(`Refused: ${words}. That's the agent's fault, so the window halved from ${usd(before)} to ${usd(after)} tUSD and a strike was added (${strikes} of 3).`, 'af', 'From the mined receipt.');
+    else if (fault === 1) result(after < before ? `Refused: ${words}. That's the agent's fault: multiplicative decrease halved the window from ${usd(before)} to ${usd(after)} tUSD, and a strike was added (${strikes} of 3).`
+      : `Refused: ${words}. That's the agent's fault, so a strike was added (${strikes} of 3); the window is already at its floor of ${usd(after)} tUSD.`, 'af', 'From the mined receipt.');
     else result(`Refused: ${words}. That's the market's fault, so the input was refunded and the window stays at ${usd(after)} tUSD.`, 'mf', 'From the mined receipt.');
     const tr = el('tr');
     tr.append(el('td', '', NAMES[action]), el('td', '', o.event === 'Filled' ? 'Filled' : `${fault === 1 ? "Agent's" : "Market's"} fault`), el('td', 'n', `${usd(before)} → ${usd(after)}`));

@@ -127,6 +127,10 @@ main { display: block; }
 .wchart .axis { stroke: var(--ink); stroke-width: 1.5; }
 .wchart .lbl { fill: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .wchart .floor { stroke: var(--ink-muted); stroke-dasharray: 5 5; }
+.wchart .thresh { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 1.5 4; stroke-linecap: round; opacity: .75; }
+.wchart .phase { fill: var(--ink); font-size: 12.5px; font-weight: 650; paint-order: stroke; stroke: var(--earned-area); stroke-width: 4px; stroke-linejoin: round; }
+.wchart .phase.in { animation: phasein 420ms var(--ease-out) both; }
+@keyframes phasein { from { opacity: 0; transform: translateY(6px); } }
 .wchart .area { fill: var(--earned-area); }
 .wchart .line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: miter; }
 .wchart .m-clean { fill: var(--ink); stroke: var(--panel); stroke-width: 2.5; }
@@ -168,6 +172,8 @@ main { display: block; }
 .horizon .line { stroke-width: 3; }
 .horizon-cap { display: flex; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; align-items: baseline; padding-top: 14px; padding-bottom: 8px; font-size: 14px; color: var(--ink-muted); }
 .horizon-cap .legend { margin: 0; }
+.tcp-cap { margin: 0; max-width: 78ch; }
+.thresh-key { display: inline-block; width: 22px; border-top: 2px dotted var(--ink); opacity: .75; }
 .horizon .empty { position: absolute; inset: auto 0 24px; text-align: center; color: var(--ink-muted); }
 
 /* ---------- landing: playground ---------- */

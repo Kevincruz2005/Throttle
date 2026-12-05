@@ -9,7 +9,7 @@ export function startHero(pub, cfg) {
   const $ = (id) => document.getElementById(id);
   const account = cfg.accounts.steady, acct = account.toLowerCase(), m = String(cfg.mandateId);
   const c = { gate: cfg.gate, hook: cfg.hook, stateView: cfg.stateView, mandateId: BigInt(m), account, poolId: cfg.poolId, tUSD: cfg.tokens.tUSD, tWETH: cfg.tokens.tWETH };
-  const hero = mountWindowChart($('horizon'), { size: 'hero', name: 'steady.throttle-kevin.eth', uid: 'h' });
+  const hero = mountWindowChart($('horizon'), { size: 'hero', name: 'steady.throttle-kevin.eth', uid: 'h', tcp: true });
   // seat and history load in parallel (the public RPC is slow); the floor line appears once the mandate is read
   const seat = readState(pub, c).then((s) => {
     const v = seatView(s);

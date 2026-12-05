@@ -106,7 +106,7 @@ async function drawChart(mandateId, account, name) {
   const { events } = await loadHistory(pub, cfg);
   const mine = events.filter((e) => e.m === String(mandateId) && e.acct === account.toLowerCase());
   $('aChart').replaceChildren();
-  mountWindowChart($('aChart'), { size: 'standard', name, table: true, uid: 'a' }).update(toSteps(mine));
+  mountWindowChart($('aChart'), { size: 'standard', name, table: true, uid: 'a', tcp: true }).update(toSteps(mine));
 }
 
 function note(text) { const p = $('aNote'); p.hidden = false; p.textContent = text; return p; }
