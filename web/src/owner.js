@@ -27,7 +27,7 @@ export function startOwner(pub, cfg, wallet) {
     if (wallet.address && !wallet.chainOk) { const s = el('button', '', 'Switch to Sepolia'); s.onclick = () => wallet.switchChain(); box.append(' ', s); }
     render();
   });
-  relayerHealth().then((h) => $('orelayer').textContent = h ? `relayer ${shortAddr(h.relayer)} online${h.killed ? ' (KILLED)' : ''} at ${RELAYER_URL}` : `relayer offline at ${RELAYER_URL}: Pause, Reinstate and Approve escalation need it`);
+  relayerHealth().then((h) => $('orelayer').textContent = h ? `relayer ${shortAddr(h.relayer)} online${h.killed ? ' (KILLED)' : ''} at ${RELAYER_URL}` : `relayer offline at ${RELAYER_URL}: Pause, Reinstate, Approve and Cancel need it running on your machine (node --env-file=.env relayer/server.js)`);
 
   // --- actions -----------------------------------------------------------------------------------------------------
   async function act(label, work) {

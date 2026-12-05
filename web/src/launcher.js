@@ -3,7 +3,7 @@
 import { maxUint256, parseAbi, parseEventLogs } from 'viem';
 import { DEFAULTS, parseInputs } from './lib.js';
 import { accountAbi, erc20Abi, gateAbi } from './chain.js';
-import { mintAccount, ownerCall, registerFunctions, grantRoles, relay, relayerHealth } from './bx.js';
+import { mintAccount, ownerCall, registerFunctions, grantRoles, relay, relayerHealth, RELAYER_URL } from './bx.js';
 import { canHire, ensGetText, POLICY_KEYS } from '../../agent/steward.js';
 import { adminWiring, agentWiring } from '../../relayer/wiring.js';
 import { AGENT_ROLE, GCS, TxAction } from '../../relayer/bloxchain.js';
@@ -113,7 +113,7 @@ export function startLauncher(pub, cfg, wallet) {
     try {
       if (!started()) { state.inputs = readForm(); }
       const p = parseInputs(state.inputs), h = await relayerHealth();
-      if (!h) throw new Error('relayer is offline: the launcher needs it to broadcast the owner-signed steps');
+      if (!h) throw new Error(`relayer is offline at ${RELAYER_URL}: the launcher needs it to broadcast the owner-signed steps; run node --env-file=.env relayer/server.js on your machine`);
       save();
       const c = { signer: wallet.signer, p, relayer: h.relayer, done: state.done };
       for (const [id, , runStep] of STEPS) {
