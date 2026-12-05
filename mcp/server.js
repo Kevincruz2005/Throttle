@@ -59,7 +59,7 @@ const parseContext = (t) => { try { const c = JSON.parse(t); return c?.kind === 
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 /** @param {{ pub, dep, relayerUrl?: string, fetchFn?: typeof fetch }} o */
-export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787', fetchFn = fetch }) {
+export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787', fetchFn = fetch, only }) {
   const { gate, hook, tUSD, tWETH, poolId } = dep.core.deploy;
   const text = (name, key) => getEnsText(pub, { name, key, universalResolverAddress: UR }).catch(() => null);
   const read = (functionName, args, abi = gateAbi) => pub.readContract({ address: gate, abi, functionName, args });
@@ -160,6 +160,7 @@ export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787'
     submit_signed_intent: 'Verify the signature recovers to the agent wallet (ENS addr, AGENT role), run the gate precheck, then relay through the Throttle relayer (idempotent). Returns the gate outcome (Filled/Refused) and tx hash.',
   };
   for (const [name, fn] of Object.entries(tools)) {
+    if (only && !only.includes(name)) continue; // hosted read-only mode (mcp/http.js)
     server.registerTool(name, { description: describe[name], inputSchema: schemas[name] }, async (args) => {
       try { return { content: [{ type: 'text', text: json(await fn(args)) }] }; }
       catch (e) { return { isError: true, content: [{ type: 'text', text: String(e.shortMessage ?? e.message).replace(/https?:\/\/[^ )]+/g, '<url>') }] }; }
