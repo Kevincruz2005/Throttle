@@ -1,7 +1,7 @@
 // Relayer HTTP endpoint: a browser (owner console) hands over an Owner-signed Bloxchain meta-tx; the RELAYER key (never leaves
 // this machine) simulates it and broadcasts it. Listens on 127.0.0.1 only.
 //   node --env-file=.env relayer/server.js
-// Env: SEPOLIA_RPC_URL, RELAYER_PK, RELAYER_PORT (8787), WEB_ORIGIN (comma list, default http://localhost:5173),
+// Env: SEPOLIA_RPC_URL, RELAYER_PK, RELAYER_PORT (else PORT, else 8787), RELAYER_HOST (127.0.0.1), WEB_ORIGIN (comma list, default http://localhost:5173),
 //      RELAYER_KILL (kill-switch file: exists -> 503), RELAYER_GAS_BUDGET (cumulative gas used by this process), RELAYER_RATE (per IP/min, 10),
 //      RELAYER_OUTBOX_DB (outbox for /v1/intent, default runs/relayer-outbox.sqlite; keep it apart from the DB agent/run.js drains).
 //
@@ -191,5 +191,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     killed: () => Boolean(env.RELAYER_KILL && existsSync(env.RELAYER_KILL)),
     gasBudget: env.RELAYER_GAS_BUDGET ? BigInt(env.RELAYER_GAS_BUDGET) : undefined, rateLimit: Number(env.RELAYER_RATE ?? 10),
   });
-  server.listen(Number(env.RELAYER_PORT ?? 8787), '127.0.0.1', () => console.log(`relayer ${relayer.address} chain ${chainId} on 127.0.0.1:${server.address().port}`));
+  const host = env.RELAYER_HOST ?? '127.0.0.1'; // 0.0.0.0 only when hosted (App Service), behind WEB_ORIGIN, the rate limit and the gas budget
+  server.listen(Number(env.RELAYER_PORT ?? env.PORT ?? 8787), host, () => console.log(`relayer ${relayer.address} chain ${chainId} on ${host}:${server.address().port}`));
 }
