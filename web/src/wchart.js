@@ -54,6 +54,7 @@ export function mountWindowChart(box, opts = {}) {
   const tip = Object.assign(document.createElement('div'), { className: 'chart-tip', hidden: true });
   box.append(svg, tip);
   let tableBox, data = { start: 0, steps: [] }, tween = null, first = true, popLast = false, revealEnd = 0;
+  let replay = null; // during the first draw-in: progress in trades; the chart is drawn up to x(replay), like a TCP window evolving
   if (opts.table) {
     const t = Object.assign(document.createElement('button'), { type: 'button', className: 'linkish bare', textContent: 'Show as table' });
     tableBox = Object.assign(document.createElement('div'), { className: 'table', hidden: true });
@@ -92,24 +93,26 @@ export function mountWindowChart(box, opts = {}) {
       node('line', { class: 'floor', x1: L, x2: R, y1: yy, y2: yy }, svg);
       node('text', { class: 'lbl', x: size === 'hero' ? R - 32 : R, y: yy - 6, 'text-anchor': 'end' }, svg).textContent = `Floor ${usd(opts.floor, 0)}`;
     }
-    const anim = first && !reduce() && opts.reveal !== false && data.steps.length > 0;
-    if (anim) revealEnd = performance.now() + 1500;
-    const g = node('g', anim ? { class: 'reveal' } : {}, svg);
+    if (first && !reduce() && opts.reveal !== false && steps.length > 0) { first = false; queueReplay(); }
+    const p = replay ?? Infinity, end = Math.min(R, x(p)), seen = (i) => i + 1 <= p;
+    // a marker or label grows in over ~0.4 trade after the replay reaches it (computed per frame: the SVG is redrawn every frame)
+    const grown = (i) => { if (p === Infinity) return 1; const a = Math.min(1, (p - i - 1) * 2.5); return a < 0.7 ? (a / 0.7) * 1.25 : 1.25 - ((a - 0.7) / 0.3) * 0.25; };
+    const g = node('g', {}, svg);
     let d = `M${L} ${y(vals[0])}`;
-    vals.slice(1).forEach((v, i) => { d += `H${x(i + 1)}V${y(v)}`; });
-    d += `H${R}`;
+    vals.slice(1).forEach((v, i) => { if (seen(i)) d += `H${x(i + 1)}V${y(v)}`; });
+    d += `H${end}`;
     // suspended: a hatched band from the suspension onwards, "Suspended" written on it
     const sIdx = steps.findIndex((s) => s.kind === 'susp');
     node('path', { class: 'area', d: `${d}V${B}H${L}Z` }, g);
-    if (sIdx >= 0) {
-      node('rect', { x: x(sIdx + 1), y: T, width: R - x(sIdx + 1), height: B - T, fill: `url(#hatch-${opts.uid ?? 'c'})` }, g);
+    if (sIdx >= 0 && seen(sIdx)) {
+      node('rect', { x: x(sIdx + 1), y: T, width: end - x(sIdx + 1), height: B - T, fill: `url(#hatch-${opts.uid ?? 'c'})` }, g);
       node('text', { class: 'lbl', x: x(sIdx + 1) + 8, y: T + 14 }, g).textContent = 'Suspended';
     }
     if (sv.length) { // the threshold S (TCP's ssthresh), stepped like the window
       let sd = `M${L} ${y(sv[0])}`;
-      sv.slice(1).forEach((v, i) => { sd += `H${x(i + 1)}V${y(v)}`; });
-      node('path', { class: 'thresh', d: `${sd}H${R}` }, g);
-      node('text', { class: 'lbl', x: size === 'hero' ? R - 32 : R, y: y(sv.at(-1)) - 6, 'text-anchor': 'end' }, g).textContent = `Threshold S ${usd(sv.at(-1), 0)}`;
+      sv.slice(1).forEach((v, i) => { if (seen(i)) sd += `H${x(i + 1)}V${y(v)}`; });
+      node('path', { class: 'thresh', d: `${sd}H${end}` }, g);
+      if (p === Infinity) node('text', { class: 'lbl', x: size === 'hero' ? R - 32 : R, y: y(sv.at(-1)) - 6, 'text-anchor': 'end' }, g).textContent = `Threshold S ${usd(sv.at(-1), 0)}`;
     }
     node('path', { class: 'line', d }, g);
     if (sv.length && size !== 'mini') { // phase labels under the line: one per run of the same phase, each halving on its own
@@ -120,10 +123,10 @@ export function mountWindowChart(box, opts = {}) {
       const placed = [...svg.querySelectorAll('.lbl')].map((t) => t.getBBox());
       for (const r of runs) {
         const live = r.end === steps.length - 1;
-        if (live && k < 1) continue; // lands with the new step
+        if ((live && k < 1) || !seen(r.start)) continue; // lands with the new step, or when the replay reaches it
         const held = r.phase === 'md' && vals[r.start + 1] === vals[r.start]; // halve clamped to the floor: S halved, W held
-        const pop = anim || (live && popLast);
-        const t = node('text', { class: `phase${pop ? ' in' : ''}`, x: x(r.start + 1) + 6, y: Math.min(B - 6, y(vals[r.start + 1]) + 20), ...(pop ? { style: `animation-delay:${anim ? (0.3 + (r.start + 1) / n).toFixed(2) : 0.1}s` } : {}) }, svg);
+        const pop = live && popLast && p === Infinity;
+        const t = node('text', { class: `phase${pop ? ' in' : ''}`, x: x(r.start + 1) + 6, y: Math.min(B - 6, y(vals[r.start + 1]) + 20), ...(pop ? { style: 'animation-delay:0.1s' } : {}), ...(p < Infinity ? { opacity: Math.min(1, grown(r.start)) } : {}) }, svg);
         t.textContent = held ? 'Halved, floor holds' : PHASE_WORDS[r.phase];
         let bb = t.getBBox();
         if (bb.x + bb.width > R - 4) { t.setAttribute('x', R - 4 - bb.width); bb = t.getBBox(); }
@@ -136,17 +139,17 @@ export function mountWindowChart(box, opts = {}) {
     // markers, then hit areas (hover shows details, click opens the transaction)
     steps.forEach((s, i) => {
       const isLast = i === steps.length - 1;
-      if (isLast && k < 1) return; // the new step is still moving: its marker pops in when it lands
+      if ((isLast && k < 1) || !seen(i)) return; // a moving new step pops in when it lands; the replay shows only what it reached
       const cx = x(i + 1), cy = y(vals[i + 1]), top = Math.min(cy, y(vals[i])), r = size === 'mini' ? 0.7 : 1;
-      const popped = anim || (isLast && popLast);
-      const a = popped ? { style: `animation-delay:${anim ? (0.15 + ((i + 1) / n)).toFixed(2) : 0}s` } : {};
+      const popped = isLast && popLast && p === Infinity, gs = grown(i);
+      const a = popped ? { style: 'animation-delay:0s' } : gs < 1 || p < Infinity ? { transform: `translate(${cx} ${cy}) scale(${gs}) translate(${-cx} ${-cy})` } : {};
       const c = (name) => `${name}${popped ? ' pop' : ''}`;
       if (s.kind === 'clean') node('circle', { class: c('m-clean'), cx, cy, r: 5 * r, ...a }, svg);
       if (s.kind === 'agent' || s.kind === 'susp') node('path', { class: c('m-agent'), d: `M${cx - 8 * r} ${top - 20 * r}h${16 * r}l${-8 * r} ${13 * r}z`, ...a }, svg);
       if (s.kind === 'market') node('circle', { class: c('m-market'), cx, cy: top - 15 * r, r: 7 * r, ...a }, svg);
     });
     if (k === 1) popLast = false;
-    if (size !== 'mini') steps.forEach((s, i) => {
+    if (size !== 'mini' && p === Infinity) steps.forEach((s, i) => {
       const a = node('a', { href: EXPLORER + s.tx, target: '_blank', rel: 'noopener', 'aria-label': `${KIND_WORDS[s.kind]}, window ${usd(s.before)} to ${usd(s.W)} tUSD, open transaction` }, svg);
       const hit = node('rect', { class: 'hit', x: x(i + 1) - (R - L) / n / 2, y: T - 24, width: Math.max(24, (R - L) / n), height: B - T + 24 }, a);
       const show = () => {
@@ -162,7 +165,23 @@ export function mountWindowChart(box, opts = {}) {
     const last = steps.at(-1);
     svg.setAttribute('aria-label', last ? `${opts.name ?? 'Agent'}: window ${usd(last.W)} tUSD after ${steps.length} trades. Last event: ${KIND_WORDS[last.kind].toLowerCase()}, ${new Date(last.t).toLocaleString()}.`
       : `${opts.name ?? 'Agent'}: no trades yet; window ${usd(start)} tUSD.`);
-    if (steps.length) first = false; // the draw-in plays once, on the first real history
+  }
+
+  /** The draw-in, once: waits until the chart is on screen, then replays the history trade by trade (about 2.6 s). */
+  function queueReplay() {
+    replay = 0;
+    const go = () => {
+      const n = data.steps.length + 1, per = Math.min(170, 2600 / n), t0 = performance.now();
+      revealEnd = t0 + per * (n + 0.5);
+      const f = (t) => {
+        replay = (t - t0) / per;
+        if (replay >= n + 0.5) { replay = null; tween = null; draw(); return; }
+        draw(); tween = requestAnimationFrame(f);
+      };
+      tween = requestAnimationFrame(f);
+    };
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { threshold: 0.35 });
+    io.observe(box);
   }
 
   let lastW = 0; // redraw on real width changes only, so the first observer callback can't cut the draw-in short
@@ -172,6 +191,7 @@ export function mountWindowChart(box, opts = {}) {
     update(next, { animate = false } = {}) {
       data = next;
       renderTable();
+      if (replay !== null) return; // the running replay draws the new data
       if (!animate || reduce() || !next.steps.length) return draw();
       cancelAnimationFrame(tween);
       popLast = true;
