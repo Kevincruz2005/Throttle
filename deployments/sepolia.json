@@ -878,6 +878,43 @@
       "gasUsed": "157606",
       "before": "1000000000",
       "after": "2000000000"
+    },
+    "play_mandate": {
+      "id": "4",
+      "tx": "0x2d6ba65ae02d6f5de419f862ce625c2cb90280cc4cbb8857cec842017d933ea7",
+      "gasUsed": "3890313"
+    },
+    "play_account": {
+      "address": "0x93ff42B6C2BC800cD158BF4d0D5B4A5578Eb5802",
+      "tx": "0x5586b417c16032a01b2c74d163b7373f948686bce719ab97658ccd7f8acbff18",
+      "gasUsed": "76738279"
+    },
+    "play_register": {
+      "tx": "0xbd0f543c98659388fb808ab6b1bf8ef943cc899f3c062f514a79a97022a21d31",
+      "gasUsed": "17925056"
+    },
+    "play_grant": {
+      "tx": "0x6fc404573bdabf5111d799feade6311ba1af0aac47ceecf304659611b500a923",
+      "gasUsed": "23935390"
+    },
+    "play_tokens": {
+      "tx": "0x236292f6277d739cd3b3a06d9aefaa9a3840bacc34df9b73ba2b50088613339a"
+    },
+    "play_approvetUSD": {
+      "tx": "0xcd1176971d01192941b8a8b6bab6ca4f62da283425bc2dd677ca7e7db01b2d58",
+      "gasUsed": "1627750"
+    },
+    "play_approvetWETH": {
+      "tx": "0x45df148a43822ad58e9c50a01c4a2ffd46f115a8e5fcd8a1462f13e38f39af69",
+      "gasUsed": "1627750"
+    },
+    "play_consent": {
+      "tx": "0x793811ac31db798d99f09fae68fa01a038ab6e9b998e4028697ce6cbdd369428",
+      "gasUsed": "1517816"
+    },
+    "play_enroll": {
+      "tx": "0x6ff4e97c053b5639ca6b6096feaa4b5de240dbaca43dffb7e1045104ddf1f4aa",
+      "gasUsed": "2089309"
     }
   },
   "ens": {
