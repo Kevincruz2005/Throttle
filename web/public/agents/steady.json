@@ -15,7 +15,7 @@
     },
     {
       "name": "agentWallet",
-      "endpoint": "eip155:11155111:0x172F24C1bD597e7292e3B7e7C9708d10ffA3f40D"
+      "endpoint": "eip155:11155111:0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE"
     },
     {
       "name": "bloxchainAccount",
