@@ -348,7 +348,8 @@ details pre { font: 400 12.5px/1.5 var(--mono); background: var(--panel); border
 @media (max-width: 760px) {
   .wrap { padding: 0 18px; }
   header.nav .wrap { height: auto; flex-wrap: wrap; gap: 6px 20px; padding-top: 10px; padding-bottom: 6px; }
-  .navlinks { order: 3; flex-basis: 100%; overflow-x: auto; gap: 18px; }
+  .navlinks { order: 3; flex-basis: 100%; overflow-x: auto; gap: 14px; scrollbar-width: none; }
+  .navlinks a { font-size: 14.5px; }
   .navright { margin-left: auto; }
   .arch-wide { display: none; } .arch-tall { display: block; max-width: 460px; }
   .choice { grid-template-columns: minmax(0, 1fr); }
