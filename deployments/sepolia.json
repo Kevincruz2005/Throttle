@@ -820,6 +820,26 @@
     "topName_register": {
       "tx": "0xfb4390e39a9aa228c9385d9c2dd3b7caf2eff26eea4914538936770dedfca2a0",
       "gasUsed": "495100"
+    },
+    "primaryFund_steady": {
+      "wallet": "0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE",
+      "tx": "0x571397ad5438639d58398a67913d76b3f054344f71cfcdbf81ace4687bf63c1b",
+      "gasUsed": "204600"
+    },
+    "primaryName_steady": {
+      "wallet": "0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE",
+      "tx": "0x67f75ef1a022d2193eed6273af84483302c4032d313bbe8a6e2f4b74d0ff235f",
+      "gasUsed": "373117"
+    },
+    "primaryFund_slicer": {
+      "wallet": "0x2baC3f9c63Bc5B397AD04f7ee8fF039d395FA51c",
+      "tx": "0xf7c2f1e05bc67394c67dc22166d2affa073fdad08b54300b8d184aa7295f40aa",
+      "gasUsed": "204600"
+    },
+    "primaryName_slicer": {
+      "wallet": "0x2baC3f9c63Bc5B397AD04f7ee8fF039d395FA51c",
+      "tx": "0x0bee077da2ff370157e83254d673df27f01a9c66849b94f030adadd5fec5dd43",
+      "gasUsed": "373117"
     }
   },
   "ens": {
