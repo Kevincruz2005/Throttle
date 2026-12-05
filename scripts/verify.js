@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createPublicClient, http, parseAbi, parseEventLogs } from 'viem';
 import { sepolia } from 'viem/chains';
-import { getEnsAddress, getEnsText } from 'viem/actions';
+import { getEnsAddress, getEnsName, getEnsText } from 'viem/actions';
 import { gateAbi } from '../agent/abi.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -60,6 +60,11 @@ await check(`steady.${name} resolves to the same agent key as its ERC-8004 entry
   const [addr, wallet] = await Promise.all([getEnsAddress(pub, { name: `steady.${name}`, ...ens }),
     pub.readContract({ address: '0x8004A818BFB912233c491871b3d84c89A494BD9e', abi, functionName: 'getAgentWallet', args: [BigInt(dep.core.erc8004_steady.agentId)] })]);
   return [!!addr && same(addr, wallet), `ENS ${addr}, ERC-8004 ${wallet}`];
+});
+await check(`steady's signing key reads back as steady.${name}; the rotated-out key reads as no name`, async () => {
+  const { newWallet, oldWallet } = dep.core.keyDrill_rotate;
+  const [now, old] = await Promise.all([newWallet, oldWallet].map((address) => getEnsName(pub, { address, ...ens })));
+  return [now === `steady.${name}` && old === null, `${newWallet.slice(0, 8)}… → ${now}, ${oldWallet.slice(0, 8)}… → ${old}`];
 });
 await check(`steady.${name} text throttle.window is the gate's live window, not a stored value`, async () => {
   const [text, seat] = await Promise.all([getEnsText(pub, { name: `steady.${name}`, key: 'throttle.window', ...ens }),
