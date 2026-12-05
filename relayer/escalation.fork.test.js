@@ -35,9 +35,8 @@ test('escalation: agent requests, only the Owner-signed meta-approve executes', 
     const agent = clients(url, env.AGENT_STEADY_PK), owner = clients(url, env.PRINCIPAL_PK), relayer = clients(url, env.RELAYER_PK), pub = agent.publicClient;
     for (let i = 0; ; i++) { try { await pub.getChainId(); break; } catch { if (i > 150) throw new Error('anvil did not start'); await new Promise((r) => setTimeout(r, 200)); } }
     for (const a of [agent.address, relayer.address]) await pub.request({ method: 'anvil_setBalance', params: [a, toHex(10n ** 20n)] });
-    // The live wiring registers swapEscalated without the cancel actions (so Owner cancel reverts NoPermission). Fork-only rewire to the
-    // proposed wiring (agentWiring: + SIGN_META_CANCEL on OWNER, EXECUTE_META_CANCEL on BROADCASTER and in the schema), then every leg below runs on it.
-    await enableMetaCancel(owner, relayer, account, agentWiring(gate, tUSD, tWETH).F.swapEscalated);
+    // cancel is wired live on Sepolia (deployments core.cancelWiring_steady): test the real wiring; re-wire only a fork of the state before it
+    if (!dep.core.cancelWiring_steady) await enableMetaCancel(owner, relayer, account, agentWiring(gate, tUSD, tWETH).F.swapEscalated);
     const cli = (...args) => { // the real CLI, pointed at the fork; tx log goes to a temp file
       const r = spawnSync(process.execPath, [new URL('../scripts/escalate.js', import.meta.url).pathname, ...args], { env: { ...env, SEPOLIA_RPC_URL: url, TX_LOG_PATH: join(mkdtempSync(join(tmpdir(), 'esc-')), 'log.md') }, encoding: 'utf8' });
       const out = scrub(r.stdout + r.stderr); console.log(out.trim()); return { ...r, out };

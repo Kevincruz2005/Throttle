@@ -91,7 +91,8 @@ test('owner console relayer: Owner-signed reinstate/pause broadcast; agent-signe
       const params = `0x${encode('swapEscalated', [mid, true, seat.W * 2n, 1n, deadline])}`;
       return requestTimeLock(st, steady, { target: gate, selector: toSel('swapEscalated'), params, operationType: opType('SWAPESCALATED'), gasLimit: 3_000_000n });
     };
-    await enableMetaCancel(owner, relayer, steady, agentWiring(gate, dep.core.deploy.tUSD, dep.core.deploy.tWETH).F.swapEscalated); // proposed wiring, fork only
+    // cancel is wired live on Sepolia (deployments core.cancelWiring_steady): test the real wiring; re-wire only a fork of the state before it
+    if (!dep.core.cancelWiring_steady) await enableMetaCancel(owner, relayer, steady, agentWiring(gate, dep.core.deploy.tUSD, dep.core.deploy.tWETH).F.swapEscalated);
     const r1 = await esc(), r2 = await esc(), r3 = await esc();
     const n2 = await nonce();
     const apr = await post(steady, await signMetaApprove(owner, steady, r1.txId));
