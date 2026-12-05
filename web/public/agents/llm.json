@@ -15,6 +15,9 @@
   ],
   "x402Support": false,
   "active": false,
+  "supportedTrust": [
+    "reputation"
+  ],
   "registrations": [
     {
       "agentId": 11600,
