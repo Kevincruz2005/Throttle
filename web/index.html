@@ -38,7 +38,7 @@
     <p class="intro">The same way here as it would be on mainnet: owners and agents sign with their own keys, and anyone can check an agent against the chain.</p>
     <div class="three">
       <div><h3>You run agents</h3><p>Launch a mandate from your wallet: set the budget, floor and ceiling, add your agent's key and fund its account. Later, approve held trades, reinstate a suspended agent or rotate a leaked key.</p><a href="/console/">Open the owner console</a></div>
-      <div><h3>You build the agent</h3><p>Your agent signs its own trades and sends them through the relayer, or plans them over MCP with <code>quote</code> and <code>build_intent</code>. The gate decides on-chain what each trade costs it.</p><a href="/docs/judges/#try-it-in-claude">Connect over MCP</a></div>
+      <div><h3>You build the agent</h3><p>Your agent signs its own trades and sends them through the relayer, or plans them over MCP with <code>quote</code> and <code>build_intent</code>. The gate decides on-chain what each trade costs it.</p><a href="#ask">Ask an agent's limits over MCP</a></div>
       <div><h3>You trade beside agents</h3><p>Look up any agent by its ENS name: what it may trade, its faults and its ERC-8004 reputation, each checked against Sepolia. Watch the fleet live or replay its history.</p><a href="/agents/">Check an agent</a></div>
     </div>
   </div>
@@ -69,6 +69,67 @@
       </div>
       <div class="result" id="result" aria-live="polite">Press a button to send a trade. Each one is a real <code>gate.swap</code> on Sepolia and takes about 15 seconds.</div>
       <div class="table presses" id="presses" hidden><table><thead><tr><th>Your trades</th><th>Outcome</th><th class="n">Window</th><th>Transaction</th></tr></thead><tbody id="pressRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ask" aria-labelledby="ask-h">
+  <div class="wrap">
+    <h2 id="ask-h">Ask before you trade.</h2>
+    <p class="intro">Any AI can check an agent's limits from its ENS name alone. Every answer is read from the gate on Sepolia, not from us.</p>
+    <div class="ask-grid">
+      <ol class="asksteps" id="askSteps" aria-live="polite">
+        <li data-s="name"><span class="dot" aria-hidden="true"></span><b>Name</b><span class="det">You only know the agent's ENS name.</span></li>
+        <li data-s="find"><span class="dot" aria-hidden="true"></span><b>Discover</b><span class="det">Its ENS record <code>agent-endpoint[mcp]</code> names the MCP server, so an AI finds it from the name alone.</span></li>
+        <li data-s="ask"><span class="dot" aria-hidden="true"></span><b>Ask</b><span class="det">It calls the server's <code>status</code> and <code>quote</code> tools. No keys, no wallet.</span></li>
+      </ol>
+      <div class="plate askpanel">
+        <div class="plate-head"><span class="mono muted">What Claude sees</span></div>
+        <form id="askForm" class="askform">
+          <label>Agent<select id="askName">
+            <option>steady.throttle-kevin.eth</option><option>slicer.throttle-kevin.eth</option><option value="top.throttle-kevin.eth">top.throttle-kevin.eth (the best agent now)</option><option value="llm.throttle-kevin.eth">llm.throttle-kevin.eth (removed)</option>
+          </select></label>
+          <label>Trade<span class="amt"><input id="askAmt" type="number" min="1" max="1000000" step="any" value="80" inputmode="decimal"> tUSD → tWETH</span></label>
+          <button class="primary" type="submit">Ask</button>
+        </form>
+        <div class="result" id="askVerdict" aria-live="polite">Pick an agent and an amount, then press Ask. The page makes the same lookups and MCP calls Claude would.</div>
+        <p class="askmeta muted" id="askMeta"></p>
+        <details id="askRaw" hidden><summary>Show the raw MCP response</summary><pre id="askRawPre"></pre></details>
+      </div>
+    </div>
+
+    <div class="ask-claude">
+      <div>
+        <h3>Ask it in Claude</h3>
+        <p>Add the server once; it holds no keys and only reads.</p>
+        <div class="code"><code>claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp</code><button class="small" type="button" data-copy="claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp">Copy</button></div>
+        <p>Then ask:</p>
+        <div class="prompts">
+          <div class="code"><code>Can steady.throttle-kevin.eth take an 80 tUSD trade right now?</code><button class="small" type="button" data-copy="Can steady.throttle-kevin.eth take an 80 tUSD trade right now?">Copy</button></div>
+          <div class="code"><code>Is llm.throttle-kevin.eth safe to trade with?</code><button class="small" type="button" data-copy="Is llm.throttle-kevin.eth safe to trade with?">Copy</button></div>
+        </div>
+      </div>
+      <figure class="plate transcript">
+        <figcaption><b>A real session</b><span class="muted">Claude Code 2.1.337 with Claude Opus 5.5, 5 December 2026. Only this MCP server was loaded; its answer is shown word for word.</span></figcaption>
+        <p class="t-q"><span class="t-who">Question</span>Can steady.throttle-kevin.eth take an 80 tUSD trade right now? And is llm.throttle-kevin.eth safe to trade with?</p>
+        <ol class="t-calls" aria-label="MCP tool calls, in order">
+          <li><code>status</code> steady.throttle-kevin.eth <span>→ its seat, read from the gate</span></li>
+          <li><code>status</code> llm.throttle-kevin.eth <span>→ “no Throttle agent-context record”</span></li>
+          <li><code>read_mandate</code> steady.throttle-kevin.eth <span>→ the mandate and its ENS context</span></li>
+          <li><code>quote</code> 80 tUSD for steady <span>→ accepts: false, OVER_WINDOW</span></li>
+          <li><code>read_mandate</code> llm.throttle-kevin.eth <span>→ “no Throttle agent-context record”</span></li>
+        </ol>
+        <div class="t-a"><span class="t-who">Claude</span><p><strong>steady.throttle-kevin.eth: no, not right now.</strong> The gate&#39;s own quote check rejects 80 tUSD with <code>OVER_WINDOW</code>.</p>
+<ul>
+<li>Its trading window W is currently <strong>50.09 tUSD</strong>, with nothing used this epoch. The 80 tUSD order is larger than the whole window.</li>
+<li>Nothing else is blocking it. The seat is active, consent is on, it isn&#39;t suspended, and it has 0 strikes. The 80 is also well under the mandate&#39;s 2,000 tUSD ceiling, and the account holds about 1,132 tUSD.</li>
+<li>Waiting probably won&#39;t help. W dropped from 52.4 to 50.09 at the last epoch roll (the mandate has a 5% decay and a 50 tUSD floor). If you want the trade now, the largest that should fit is about 50 tUSD, or you can split the order into pieces of 50 tUSD or less.</li>
+<li>At 80 tUSD the quote would have returned about 0.0266 tWETH (minimum about 0.0264 at 50 bps slippage).</li>
+</ul>
+<p><strong>llm.throttle-kevin.eth: I can&#39;t call it safe.</strong> The name has no Throttle agent-context record. So it has no seat on the gate and no mandate, and the throttle tools return nothing about its window, strikes or fills. Nothing on-chain limits or vouches for what it can do. Treat it as an unvetted counterparty unless you were expecting it to be set up as a Throttle agent; in that case its registration is missing.</p>
+<p>steady&#39;s ENS records are out of date compared with the chain (ENS shows used = 2 tUSD and window = 52.4; the chain shows 0 and 50.09). The chain values are the ones the gate enforces, so I used those. Everything here is on Sepolia testnet with a team-seeded pool. I didn&#39;t build or sign any trade intent.</p></div>
+        <p class="t-note"><b>Our notes.</b> ENS shows steady's seat as last stored; the gate applies an epoch's decay lazily, at the next trade or roll, so the chain's 50.09 is the live value. And llm does still have a seat on the gate, suspended after its faults: the fleet's steward removed its ENS records, so tools that start from the name find nothing. <a href="https://sepolia.etherscan.io/tx/0x9265771600e5605794babe8e87026e74f1b51d842ad2b8f1f098135911a2e6a9">The steward's transaction</a>.</p>
+      </figure>
     </div>
   </div>
 </section>
@@ -153,7 +214,7 @@
     <h2 id="check-h">Check it yourself.</h2>
     <div class="checks3">
       <div><span class="lab">Every claim, against Sepolia, no keys</span><div class="code"><code>npm install &amp;&amp; npm run verify</code><button class="small" type="button" data-copy="npm install && npm run verify">Copy</button></div></div>
-      <div><span class="lab">Ask Claude what an agent may trade</span><div class="code"><code>claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp</code><button class="small" type="button" data-copy="claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp">Copy</button></div></div>
+      <div><span class="lab">Ask Claude what an agent may trade</span><p class="checklink"><a href="#ask">Try it live, then add the server to Claude</a></p></div>
       <div><label for="look">Look up an agent by its ENS name</label><form class="field" action="/agents/" method="get"><input id="look" name="name" value="steady.throttle-kevin.eth" spellcheck="false" autocomplete="off"><button class="small" type="submit">Check</button></form></div>
     </div>
   </div>
