@@ -1,5 +1,6 @@
 // Key-compromise drill on a LOCAL anvil fork of Sepolia only (nothing is sent to the real chain).
-// The new agent key is generated here and passed as NEW_AGENT_PK; .env is never touched.
+// Before the live drill: a new agent key is generated here and passed as NEW_AGENT_PK. After it (deployments record keyDrill_rotate):
+// the real keys are used and the recorded outcome is checked on the fork. .env is never touched.
 // Run: node --env-file=.env --test scripts/key-drill.fork.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +30,11 @@ test('key drill: one owner batch rotates the agent key; old key refused on chain
   const anvil = spawn('anvil', ['--fork-url', env.SEPOLIA_RPC_URL, '--port', String(port), '--gas-limit', '200000000', '--silent'], { stdio: 'ignore' });
   let server;
   try {
-    const newPk = generatePrivateKey(), newAddr = privateKeyToAccount(newPk).address, oldAddr = privateKeyToAccount(env.AGENT_STEADY_PK).address;
+    // once the drill ran on Sepolia the fork already holds its outcome: use the real keys and check that outcome (every step skips)
+    const live = JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8')).core.keyDrill_rotate;
+    if (live) assert.ok(env.AGENT_STEADY_OLD_PK, 'AGENT_STEADY_OLD_PK (the rotated-out key) is needed once the drill ran live');
+    const newPk = live ? env.AGENT_STEADY_PK : generatePrivateKey(), oldPk = live ? env.AGENT_STEADY_OLD_PK : env.AGENT_STEADY_PK;
+    const newAddr = privateKeyToAccount(newPk).address, oldAddr = privateKeyToAccount(oldPk).address;
     const relayer = clients(url, env.RELAYER_PK), pub = relayer.publicClient, principal = clients(url, env.PRINCIPAL_PK).address;
     for (let i = 0; ; i++) { try { await pub.getChainId(); break; } catch { if (i > 150) throw new Error('anvil did not start'); await new Promise((r) => setTimeout(r, 200)); } }
     for (const a of [principal, relayer.address]) await pub.request({ method: 'anvil_setBalance', params: [a, toHex(10n ** 20n)] });
@@ -84,7 +89,7 @@ test('key drill: one owner batch rotates the agent key; old key refused on chain
     const ok = await intent(newPk);
     assert.equal(ok.status, 200, JSON.stringify(ok.body)); assert.equal(ok.body.status, 'done'); assert.equal(ok.body.outcome.event, 'Filled');
     const n1 = await pub.getTransactionCount({ address: relayer.address });
-    const old = await intent(env.AGENT_STEADY_PK);
+    const old = await intent(oldPk);
     assert.equal(old.status, 403); assert.match(old.body.error, /does not hold AGENT/);
     assert.equal(await pub.getTransactionCount({ address: relayer.address }), n1);
     console.log(`/v1/intent: new key ${ok.status} ${ok.body.outcome.event}; old key ${old.status} ${old.body.error}; relayer nonce unchanged`);
