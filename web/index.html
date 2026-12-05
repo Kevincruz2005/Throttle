@@ -37,9 +37,9 @@
       <p class="muted">This agent's key is held by our relayer on purpose, so anyone can make it trade, without a wallet. Each button sends one real <code>gate.swap</code> on Sepolia and the gate decides what it costs. Its mandate's epoch is 60 s, so the window grows and strikes reset within a minute.</p>
       <div id="pseat" class="muted">Reading the seat…</div>
       <div class="pbtns">
-        <button data-a="clean">Clean trade</button> fills toward its target mix; credit grows the window<br>
-        <button data-a="oversized">Oversized trade</button> asks for more than its window: agent fault, the window halves and a strike is added<br>
-        <button data-a="slipped">Price slips past its limit</button> the market's fault, simulated with a price limit 1% above the quote: refunded, window unchanged
+        <button data-a="clean">Clean trade</button> <span>fills toward its target mix; credit grows the window</span>
+        <button data-a="oversized">Oversized trade</button> <span>asks for more than its window: agent fault, the window halves and a strike is added</span>
+        <button data-a="slipped">Price slips past its limit</button> <span>the market's fault, simulated with a price limit 1% above the quote: refunded, window unchanged</span>
       </div>
       <div id="plog"></div>
     </section>
