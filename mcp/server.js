@@ -107,10 +107,10 @@ export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787'
         read('worstCaseLoss', [BigInt(r.mandateId), r.context.account], parseAbi(['function worstCaseLoss(uint256 id, address account) view returns (uint256)']))]);
       return {
         name, account: r.context.account, agentWallet: r.addr, mandateId: r.mandateId,
-        fromChain: { active: seat.active, consent: s.consent, suspended: seat.suspended, W, S: seat.S, used, available: W - used, strikes: seat.strikes, fills: seat.fills, agentFaults: seat.agentFaults, marketFaults: seat.marketFaults,
+        fromChain: { active: seat.active, consent: s.consent, suspended: seat.suspended, W, storedW: seat.W, S: seat.S, used, available: W - used, strikes: seat.strikes, fills: seat.fills, agentFaults: seat.agentFaults, marketFaults: seat.marketFaults,
           worstCaseLoss, balances: { tUSD: s.balances.b0, tWETH: s.balances.b1 }, block: s.block },
         fromEns: Object.fromEntries(AGENT_KEYS.map((k, i) => [`throttle.${k}`, live[i]])),
-        note: 'W and used are after the gate\'s lazy epoch roll at the latest block; ENS values are read at the same time and may lag by a block.',
+        note: 'W and used are after the gate\'s lazy epoch roll at the latest block (what the next trade is checked against); storedW is gate.seatOf as stored, which ENS throttle.window shows until the next trade or poke rolls the epoch.',
       };
     },
 
