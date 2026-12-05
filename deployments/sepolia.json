@@ -799,6 +799,18 @@
       "tx": "0x72296082588f8e3c54dd7f22334f97b448c153d4c6b2972ec5252ccc20bef304",
       "gasUsed": "52028",
       "agentWallet": "0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE"
+    },
+    "mcpEndpoint_mandate-1": {
+      "tx": "0x692fadcb623d473323dc62e88e38eb450d000825933da73ac69b409c38c520f7",
+      "gasUsed": "371527"
+    },
+    "mcpEndpoint_steady": {
+      "tx": "0x4812d9aa5d1ed9f88ce99db2aade790f1ed1b9f785c955eae3cf4e7705bb06a0",
+      "gasUsed": "371491"
+    },
+    "mcpEndpoint_slicer": {
+      "tx": "0x569a68082d1f51ace6d3de8e101b889b6f929aa396f1f4aea755e004872bbfe6",
+      "gasUsed": "371491"
     }
   },
   "ens": {
