@@ -7,6 +7,7 @@ import { startOwner } from './owner.js';
 import { startLauncher } from './launcher.js';
 import { startReplay } from './replay.js';
 import { startPanels } from './panels.js';
+import { startPlayground } from './playground.js';
 import { $, el } from './ui.js';
 
 const RPC = import.meta.env.VITE_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
@@ -35,6 +36,8 @@ $('vform').addEventListener('submit', async (e) => {
 });
 
 if (asked) $('vform').requestSubmit();
+
+startPlayground(pub, cfg);
 
 startChart(pub, cfg, { canvas: $('wchart'), status: $('cstatus'), seats: $('cseats') });
 

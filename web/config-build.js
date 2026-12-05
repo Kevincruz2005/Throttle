@@ -38,6 +38,8 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
     reputationRegistry: '0x8004B663056A597Dffe9eCcC1965A193B7388713', attestor: core.attestor_deploy?.address, // ThrottleAttestor: ERC-8004 reviews from the gate
     stateView: '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c',
     accounts, agents,
+    // public playground agent (scripts/playground.js), once its live setup finished
+    play: core.play_enroll ? { account: core.play_account.address, mandateId: String(core.play_mandate.id) } : null,
     labels: Object.keys(accounts),
   };
 }
