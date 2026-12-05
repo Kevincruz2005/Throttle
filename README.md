@@ -20,6 +20,15 @@ npm install && npm run verify
 
 No keys and no `.env`. It reads Sepolia and checks every transaction in [Live proofs](#live-proofs-on-sepolia) against what its row claims (mined or reverted, `Filled`, `Refused` with its reason and fault, `SwapPriced`), then checks live state: `steady.throttle-kevin.eth` resolves to the same key as its ERC-8004 entry, its `throttle.window` record equals the gate's window right now, the suspended `llm` name no longer resolves, and the fleet policy is published on `mandate-1`.
 
+## Try it in Claude
+
+The MCP endpoint is published in each agent's ENS record (`agent-endpoint[mcp]`): `https://throttle-ruddy.vercel.app/mcp`. It is read-only and holds no keys.
+
+- **Claude (web or desktop):** Settings → Connectors → Add custom connector, and paste the URL.
+- **Claude Code:** `claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp`
+
+Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade right now, and has it been at fault?"* or *"Quote 5 tUSD for steady on mandate-1.throttle-kevin.eth. Would the gate accept it?"*
+
 ## How it fits together
 
 ```
@@ -59,7 +68,7 @@ No keys and no `.env`. It reads Sepolia and checks every transaction in [Live pr
 ### ENS
 - **Live records, not static text.** `ThrottleResolver` (`resolve`, `ThrottleResolver.sol:68`) answers `throttle.window`, `throttle.status`, `throttle.agentFaults`, `throttle.worstCaseLoss` and more for `steady.throttle-kevin.eth`, `slicer.throttle-kevin.eth` and `mandate-1.throttle-kevin.eth` straight from gate state, on ENSv2 Sepolia.
 - **Agent identity.** Each agent is registered in ERC-8004 (agent ids 11598, 11599, 11600) and linked to its ENS name with an ENSIP-25 `agent-registration` record; its web endpoint is published as an ENSIP-26 `agent-endpoint[web]` record.
-- **Outside agents use names.** The MCP server's `read_mandate` and `status` tools take an ENS name and resolve everything else.
+- **Outside agents find the agent by name.** Each name publishes an ENSIP-26 `agent-endpoint[mcp]` record pointing to the hosted, read-only MCP (`mcp/http.js`). Its `read_mandate`, `status` and `quote` tools take an ENS name and resolve everything else, so a client that knows only `steady.throttle-kevin.eth` can find the endpoint and ask what the agent may trade right now.
 - **ENS is the fleet's control plane.** The principal writes fleet policy as text records on `mandate-1.throttle-kevin.eth` (`throttle.policy.maxAgentFaults`, `hireMinWindow`, `hireIfSuspended`, `maxFleet`, and the `throttle.fleet` list; `scripts/ens-policy.js`). The steward (`agent/steward.js`) reads the policy and every agent's live records only through the Universal Resolver and decides keep, prune or hire, naming the record behind each decision. Change one record and the decisions change. The launcher's "Check agent by ENS name" applies the same rule before hiring, which refuses suspended agents (the gate's portability does not check suspension). With `--execute` the steward acts: the subnames live in an ENSv2 `UserRegistry` where the steward key holds only the `UNREGISTER` role (it cannot register, change resolvers or touch the parent; `scripts/ens-registry.js`), and it removed `llm.throttle-kevin.eth` live because the agent is suspended. steady and slicer were kept.
 
 ## Live proofs on Sepolia
@@ -82,6 +91,7 @@ No keys and no `.env`. It reads Sepolia and checks every transaction in [Live pr
 | Fleet policy written to ENS (`throttle.policy.maxAgentFaults`) | [`0x8d20069d…`](https://sepolia.etherscan.io/tx/0x8d20069d032e88fd8572b5e917de227d0b2231d9ebc79218cc006b0bf3e2d2cb) |
 | Subnames moved to a registry where the steward may only remove names | [`0x29c5b887…`](https://sepolia.etherscan.io/tx/0x29c5b887921381983585dc7f8f3a2daf52e0c765a3460e0e5cb899532017142c) |
 | Steward reads the ENS policy and removes the suspended `llm` subname | [`0x92657716…`](https://sepolia.etherscan.io/tx/0x9265771600e5605794babe8e87026e74f1b51d842ad2b8f1f098135911a2e6a9) |
+| `steady.throttle-kevin.eth` publishes its MCP endpoint (`agent-endpoint[mcp]`) | [`0x4812d9aa…`](https://sepolia.etherscan.io/tx/0x4812d9aa5d1ed9f88ce99db2aade790f1ed1b9f785c955eae3cf4e7705bb06a0) |
 | Ceiling raise requested behind a 24 h time lock | [`0xdab9e28c…`](https://sepolia.etherscan.io/tx/0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b) |
 | Early approve of that raise, mined and reverted `BeforeReleaseTime` | [`0x1cba2c4b…`](https://sepolia.etherscan.io/tx/0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37) |
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
