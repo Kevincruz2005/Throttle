@@ -1,4 +1,4 @@
-// Landing page, live: the hero's window history and the public playground (relayer/playground.js holds this agent's key on purpose).
+// Landing page demo: the public playground (relayer/playground.js holds this agent's key on purpose; real agents sign their own).
 // The trade trace shows only what happened: stop 1 on click, stop 2 while the relayer works, stops 3-6 from the mined transaction's outcome.
 import { readState } from '../../agent/market.js';
 import { seatView } from '../../agent/precheck.js';
@@ -26,17 +26,16 @@ function tweenText(node, to, fmt) {
 }
 
 export function startPlayground(pub, cfg) {
-  if (!cfg.play) { $('play').hidden = true; $('horizon').replaceChildren(el('p', 'empty', 'The playground agent is not set up on this deployment.')); return; }
+  if (!cfg.play) { $('play').hidden = true; return; }
   const c = { gate: cfg.gate, hook: cfg.hook, stateView: cfg.stateView, mandateId: BigInt(cfg.play.mandateId), account: cfg.play.account, poolId: cfg.poolId, tUSD: cfg.tokens.tUSD, tWETH: cfg.tokens.tWETH };
   const acct = cfg.play.account.toLowerCase();
-  let floor = 0, hero, mini, epochEnd = 0, rolled = false, busy = false;
+  let floor = 0, mini, epochEnd = 0, rolled = false, busy = false;
 
   // ---- seat gauges
   function showSeat(v) {
     const W = Number(v.W), used = Number(v.used), strikes = Number(v.strikes), max = Number(v.strikesMax);
-    tweenText($('hW'), W / 1e6, (x) => x.toFixed(2)); tweenText($('gW'), W / 1e6, (x) => x.toFixed(2));
+    tweenText($('gW'), W / 1e6, (x) => x.toFixed(2));
     $('pW').textContent = usd(W);
-    $('hNote').textContent = v.suspended ? 'Suspended: only the mandate\'s owner can reinstate it.' : `What it may trade this epoch, read from Sepolia at ${new Date().toLocaleTimeString()}.`;
     [...$('gS').children].forEach((p, i) => p.classList.toggle('on', i < strikes));
     $('gSt').textContent = `${strikes} of ${max}`;
     $('gU').style.width = `${W ? Math.min(100, (used / W) * 100) : 0}%`;
@@ -51,20 +50,17 @@ export function startPlayground(pub, cfg) {
     if (!left && !rolled && !busy) { rolled = true; setTimeout(() => readSeat().catch(() => {}), 2500); } // strikes and usage reset with the epoch
   }, 1000);
 
-  // ---- history (hero horizon and the plate chart)
+  // ---- history (the plate chart)
   const loadHistory = async (animate) => {
     const evs = (await eventsSince(pub, cfg, [cfg.play.mandateId], cfg.play.block)).filter((e) => e.acct === acct);
     const all = toSteps(evs, floor);
-    hero.update(all, { animate });
     const recent = all.steps.slice(-14), cut = all.steps.length - recent.length;
     mini.update({ start: cut ? all.steps[cut - 1].W : all.start, steps: recent }, { animate });
   };
-  // seat and history load in parallel (the public RPC is slow); the floor line appears once the mandate is read
-  hero = mountWindowChart($('horizon'), { size: 'hero', name: 'Playground agent', uid: 'h' });
-  mini = mountWindowChart($('pchart'), { size: 'standard', name: 'Playground agent, last 14 trades', table: true, uid: 'p', reveal: false });
-  const seat = readSeat().catch((e) => { $('hNote').textContent = `Couldn't reach Sepolia: ${e.shortMessage ?? e.message}`; });
-  loadHistory(false).then(() => seat).then(() => { if (floor) { hero.setFloor(floor); mini.setFloor(floor); } })
-    .catch((e) => { $('horizon').append(el('p', 'empty', `Couldn't load the history: ${e.shortMessage ?? e.message}`)); });
+    mini = mountWindowChart($('pchart'), { size: 'standard', name: 'Playground agent, last 14 trades', table: true, uid: 'p', reveal: false });
+  const seat = readSeat().catch((e) => { $('result').textContent = `Couldn't reach Sepolia: ${e.shortMessage ?? e.message}`; });
+  loadHistory(false).then(() => seat).then(() => { if (floor) mini.setFloor(floor); })
+    .catch((e) => { $('pchart').append(el('p', 'empty', `Couldn't load the history: ${e.shortMessage ?? e.message}`)); });
 
   // ---- the trace
   const rail = $('rail'), stops = STOPS.map((name) => {

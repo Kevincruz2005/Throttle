@@ -50,7 +50,7 @@ header.nav .wrap { display: flex; align-items: center; gap: 36px; height: 68px; 
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 23px var(--sans); font-stretch: 125%; letter-spacing: -.02em; }
 .brand svg { width: 32px; height: 32px; color: var(--ink); }
 .navlinks { display: flex; gap: 26px; flex: 1; }
-.navlinks a, .navright a { text-decoration: none; font-weight: 600; font-size: 15px; padding: 4px 0; border-bottom: 2px solid transparent; }
+.navlinks a, .navright a { text-decoration: none; font-weight: 600; font-size: 15px; padding: 4px 0; white-space: nowrap; border-bottom: 2px solid transparent; }
 .navlinks a:hover, .navright a:hover { border-bottom-color: var(--ink); }
 .navlinks a[aria-current="page"] { border-bottom-color: var(--ink); }
 .navright { display: flex; gap: 18px; align-items: center; }
