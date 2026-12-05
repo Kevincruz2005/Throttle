@@ -2,7 +2,7 @@
 
 **TCP for AI agents trading shared liquidity.**
 
-> **What it does, in numbers.** We gave a fully compromised LLM agent 55 attack attempts on a Sepolia fork, through the real relayer, account and gate: the attacker received nothing, and the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound. When we leaked an agent's key on Sepolia, one Owner transaction cut it off: the leaked key's next swap was mined and reverted, and the agent kept its earned standing under a new key. Over 30 simulated epochs, a well-behaved agent traded 7.2× the volume a cautious fixed cap allows, and an agent that turned greedy was suspended within one epoch. Every live claim here can be checked with `npm run verify`, without keys.
+> **What it does, in numbers.** We gave a fully compromised LLM agent 55 attack attempts on a Sepolia fork, through the real relayer, account and gate: the attacker received nothing, and the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound. When we leaked an agent's key on Sepolia, one Owner transaction cut it off: the leaked key's next swap was mined and reverted, and the agent kept its earned standing under a new key. Over 30 simulated epochs, a well-behaved agent traded 7.2× the volume a cautious fixed cap allows, and an agent that turned greedy was suspended within one epoch. Each agent's earned limit is also published to ERC-8004 as reputation that only the gate can write: the agent the red team caught reads 0, suspended. Every live claim here can be checked with `npm run verify`, without keys.
 
 A fixed spending limit for a trading agent is always wrong: too tight and the agent can't do its job, too loose and one bad decision (or one prompt injection) drains the account. Trading desks solved this for people long ago: a new trader gets a small limit that grows with a clean record and is cut after a breach. AI agents today get a fixed key. Throttle *learns* each agent's limit the way TCP learns bandwidth, on chain:
 
@@ -20,7 +20,7 @@ Live site: https://throttle-ruddy.vercel.app
 npm install && npm run verify
 ```
 
-No keys and no `.env`. It reads Sepolia and checks every transaction in [Live proofs](#live-proofs-on-sepolia) against what its row claims (mined or reverted, `Filled`, `Refused` with its reason and fault, `SwapPriced`), then checks live state: `steady.throttle-kevin.eth` resolves to the same key as its ERC-8004 entry, its `throttle.window` record equals the gate's window right now, the suspended `llm` name no longer resolves, and the fleet policy is published on `mandate-1`.
+No keys and no `.env`. It reads Sepolia and checks every transaction in [Live proofs](#live-proofs-on-sepolia) against what its row claims (mined or reverted, `Filled`, `Refused` with its reason and fault, `SwapPriced`), then checks live state: `steady.throttle-kevin.eth` resolves to the same key as its ERC-8004 entry, its `throttle.window` record equals the gate's window right now, the suspended `llm` name no longer resolves, each agent's ERC-8004 reputation from `ThrottleAttestor` equals what the gate lets it use, and the fleet policy is published on `mandate-1`.
 
 ## Try it in Claude
 
@@ -50,6 +50,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 | `ThrottleRouterHook` | v4 hook for a dynamic-fee pool: prices congestion (distance from the TWAP and ticks used this block), discounts clean agents' trades back toward the TWAP, caps agent price movement per block | `contracts/src/ThrottleRouterHook.sol` |
 | `ThrottleResolver` | ENS resolver: every agent's subname answers live `throttle.*` text records read straight from the gate | `contracts/src/ThrottleResolver.sol` |
 | `ThrottleTopResolver` | ENS resolver for `top.throttle-kevin.eth`: answers as the fleet's agent with the largest live window | `contracts/src/ThrottleTopResolver.sol` |
+| `ThrottleAttestor` | ERC-8004 reviewer with no owner: posts each agent's usable window and status to the Reputation Registry, read straight from the gate | `contracts/src/ThrottleAttestor.sol` |
 | Agents | Rule-based (`steady`, `slicer`) and an LLM agent with an injectable news feed | `agent/` |
 | Relayer | Pays gas for Bloxchain meta-txs, only for genuine Bloxchain accounts; exactly-once outbox | `relayer/` |
 | MCP server | Outside agents read a mandate by ENS name, quote, build and submit a signed intent (holds no keys); a read-only copy is hosted and published in each agent's ENS record | `mcp/server.js`, `mcp/http.js` |
@@ -75,6 +76,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 - **Outside agents find the agent by name.** Each name publishes an ENSIP-26 `agent-endpoint[mcp]` record pointing to the hosted, read-only MCP (`mcp/http.js`). Its `read_mandate`, `status` and `quote` tools take an ENS name and resolve everything else, so a client that knows only `steady.throttle-kevin.eth` can find the endpoint and ask what the agent may trade right now.
 - **ENS is the fleet's control plane.** The principal writes fleet policy as text records on `mandate-1.throttle-kevin.eth` (`throttle.policy.maxAgentFaults`, `hireMinWindow`, `hireIfSuspended`, `maxFleet`, and the `throttle.fleet` list; `scripts/ens-policy.js`). The steward (`agent/steward.js`) reads the policy and every agent's live records only through the Universal Resolver and decides keep, prune or hire, naming the record behind each decision. Change one record and the decisions change. The launcher's "Check agent by ENS name" applies the same rule before hiring, which refuses suspended agents (the gate's portability does not check suspension). With `--execute` the steward acts: the subnames live in an ENSv2 `UserRegistry` where the steward key holds only the `UNREGISTER` role (it cannot register, change resolvers or touch the parent; `scripts/ens-registry.js`), and it removed `llm.throttle-kevin.eth` live because the agent is suspended. steady and slicer were kept.
 - **Hire the best agent by name.** `top.throttle-kevin.eth` always resolves to the fleet's best agent right now: the active, unsuspended agent with the largest live window among those in the `throttle.fleet` policy record. Its address is that agent's wallet, its `throttle.*` records are that agent's, and `throttle.top` says which one it is (`ThrottleTopResolver.sol`). When an agent is suspended or removed from the fleet list, the name moves to the next one with no transaction.
+- **Reputation no one can fake.** ERC-8004 reputation is only as good as who wrote it, so its spec tells readers to filter feedback by trusted reviewers. `ThrottleAttestor` is a reviewer anyone can trust without trusting us: it has no owner and no settings, anyone may call `attest(label, agentId)` once per epoch, and it posts to the official ERC-8004 Reputation Registry exactly what the gate lets the agent use now (tag `throttle.window`, 6 decimals, plus `active` or `suspended`). It only accepts an ERC-8004 identity whose agent wallet is the wallet the ENS name is bound to. Name → ERC-8004 identity → reputation earned from enforced trades: any app that reads ERC-8004 gets Throttle's verdict without integrating Throttle. The suspended `llm` reads 0 though the gate keeps its 50 tUSD window as recovery memory: what it may spend, not what it once earned (`contracts/src/ThrottleAttestor.sol`, `scripts/attest.js`).
 
 ## Live proofs on Sepolia
 
@@ -99,12 +101,16 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 | `steady.throttle-kevin.eth` publishes its MCP endpoint (`agent-endpoint[mcp]`) | [`0x4812d9aa…`](https://sepolia.etherscan.io/tx/0x4812d9aa5d1ed9f88ce99db2aade790f1ed1b9f785c955eae3cf4e7705bb06a0) |
 | `top.throttle-kevin.eth` registered to a resolver that always answers as the best agent (now `steady`) | [`0x450bb4d0…`](https://sepolia.etherscan.io/tx/0x450bb4d01643a117f143d7144c9b1b2cbbb312861844b36e6876cbf5431dc4ff), [`0xfb4390e3…`](https://sepolia.etherscan.io/tx/0xfb4390e39a9aa228c9385d9c2dd3b7caf2eff26eea4914538936770dedfca2a0) |
 | Steady's signing key sets `steady.throttle-kevin.eth` as its primary name (two-way: name → key → name) | [`0x67f75ef1…`](https://sepolia.etherscan.io/tx/0x67f75ef1a022d2193eed6273af84483302c4032d313bbe8a6e2f4b74d0ff235f) |
+| `ThrottleAttestor` deployed: it has no owner and posts to ERC-8004 only what the gate enforces | [`0x9c774cba…`](https://sepolia.etherscan.io/tx/0x9c774cba8c7bbba99b9d0ec42d48ea84104cbf617ee4ad61b7e6a408f106eac1) |
+| ERC-8004 review of `steady` by `ThrottleAttestor`: 52.42 tUSD, active | [`0x9dd48e56…`](https://sepolia.etherscan.io/tx/0x9dd48e562e91054472f7771b7a7c68a38ceec236b73ab2ecac7b2be1ae234744) |
+| ERC-8004 review of `slicer` by `ThrottleAttestor`: 50 tUSD, active | [`0x1b2358a4…`](https://sepolia.etherscan.io/tx/0x1b2358a4ff32fa212eb6e3ec6506b4695016663672824556cfa4bea01b3726a6) |
+| ERC-8004 review of `llm` by `ThrottleAttestor`: 0, suspended (the gate keeps its 50 tUSD window for recovery) | [`0x59d9d5db…`](https://sepolia.etherscan.io/tx/0x59d9d5db30cb1c72bd2da2ffb18ec6efda3d8b79a6439d60b5739c2fa4f104cd) |
 | Ceiling raise requested behind a 24 h time lock | [`0xdab9e28c…`](https://sepolia.etherscan.io/tx/0xdab9e28c157b9154ae2c2fc5b907ebb3f7f97c853ec3f0a0a97a890362fe4b3b) |
 | Early approve of that raise, mined and reverted `BeforeReleaseTime` | [`0x1cba2c4b…`](https://sepolia.etherscan.io/tx/0x1cba2c4b7907c4f4d103f4b6279dc7184bf7e077c7c8d6c0553ebb052eccaf37) |
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
 | Steady enrolled there with earned trust (S = half its best window) | [`0x4f1c7521…`](https://sepolia.etherscan.io/tx/0x4f1c752176da7dab701eada22f236327a6a1afca9c747fc033fd7af3ec15513e) |
 
-Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`. All addresses and transactions: `deployments/sepolia.json`.
+Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`, attestor `0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0`. All addresses and transactions: `deployments/sepolia.json`.
 
 ## Evidence: adaptive window vs a fixed cap
 
@@ -197,9 +203,9 @@ Hosting, as deployed: `node web/scripts/build-output.mjs` builds the site and th
 
 ## What is new and what is reused
 
-New in this project: `ThrottleGate`, `ThrottleHook`, `ThrottleResolver`, the agents, relayer, MCP server, web app and scripts in this repo.
+New in this project: `ThrottleGate`, `ThrottleHook`, `ThrottleRouterHook`, `ThrottleResolver`, `ThrottleTopResolver`, `ThrottleAttestor`, the agents, relayer, MCP server, web app and scripts in this repo.
 
-Reused: Uniswap v4 core and periphery (`BaseHook`, `PoolManager`, `PoolSwapTest`, V4Quoter on Sepolia), Bloxchain Protocol contracts and SDK (`BasicAccount`, `BasicFactory`, `GuardController`, `RuntimeRBAC`), the ENSv2 Sepolia deployment (registry, `UniversalResolver`), the ERC-8004 identity registry, OpenZeppelin, viem, the MCP TypeScript SDK.
+Reused: Uniswap v4 core and periphery (`BaseHook`, `PoolManager`, `PoolSwapTest`, V4Quoter on Sepolia), Bloxchain Protocol contracts and SDK (`BasicAccount`, `BasicFactory`, `GuardController`, `RuntimeRBAC`), the ENSv2 Sepolia deployment (registry, `UniversalResolver`), the ERC-8004 identity and reputation registries, OpenZeppelin, viem, the MCP TypeScript SDK.
 
 ## AI usage
 
