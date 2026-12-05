@@ -39,6 +39,7 @@ test('playground: clean fills and grows, slipped is a market fault, oversized an
     assert.equal(setup.status, 0, setup.stderr.replace(/https?:\/\/[^ )]+/g, '<url>'));
     const play = playConfig(JSON.parse(readFileSync(depPath, 'utf8')), url, pk);
     assert.ok(play, 'setup did not finish');
+    play.perMinute = 100; // 7 presses in about a minute of wall time: above the hosted cap of 6
 
     server = createRelayerServer({ relayer, chainId: 11155111, gate: play.cfg.gate, accounts: [], db: openOutbox(':memory:'), play, rateLimit: 100 });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));

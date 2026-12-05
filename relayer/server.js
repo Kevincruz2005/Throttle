@@ -10,7 +10,8 @@
 //   (idempotent: the same swap is never stored twice), then drained by this process, the only broadcaster for that DB.
 //   200 { status, duplicate, hash, outcome } | 400/403 rejected before any broadcast | 429 | 503.
 // POST /v1/play { action: 'clean' | 'oversized' | 'slipped' }  (public playground agent, relayer/playground.js; needs PLAYGROUND_PK
-//   and the scripts/playground.js setup). 200 { action, refused } | { action, status, hash, outcome, before, after } | 429 busy.
+//   and the scripts/playground.js setup; PLAYGROUND_GAS_BUDGET, its own budget apart from RELAYER_GAS_BUDGET; PLAYGROUND_RATE, presses/min
+//   across all visitors, 6). 200 { action, refused } | { action, status, hash, outcome, before, after } | 429 busy | 503 budget spent.
 // GET  /v1/health -> { ok, relayer, chainId, killed }
 // POST /v1/meta   { account: "0x..", signed: <meta-tx JSON> }   (Content-Type: application/json, <= 64 KB)
 //   signed = serializeMeta(sdkSignedMetaTx) from relayer/bloxchain.js: { txRecord{ txId, releaseTime, status, params{ requester, target,
@@ -56,14 +57,18 @@ const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? '');
 /**
  * @param {{ relayer: {publicClient, walletClient, address}, chainId: number, gate: string, accounts: string[], codeHash?: string (keccak of the deployment accounts' runtime code; unlisted accounts must match it),
  *   db?: DatabaseSync (outbox for /v1/intent and /v1/play), origins?: string[], killed?: () => boolean, gasBudget?: bigint, rateLimit?: number,
- *   play?: { cfg: readState config + poolKey, sign: (intent) => signed meta-tx } (the public playground agent) }} o
+ *   play?: { cfg: readState config + poolKey, sign: (intent) => signed meta-tx, gasBudget?: bigint, perMinute?: number } (the public playground agent) }} o
  */
 export function createRelayerServer(o) {
   const { relayer, gate, origins = ['http://localhost:5173'], killed = () => false, gasBudget = 2n ** 64n, rateLimit = 10 } = o;
   const pub = relayer.publicClient;
   const known = new Set(o.accounts.map((a) => a.toLowerCase()));
   const hits = new Map(); // ip -> request timestamps (shortcut: in-memory, one process)
-  let gasUsed = 0n, lock = Promise.resolve(), playQueue = 0;
+  let gasUsed = 0n, lock = Promise.resolve(), playQueue = 0, playGas = 0n, playHits = [];
+  // the playground has its own gas budget and a global per-minute cap: spam can stop it, never the launcher or Owner console
+  const playBudget = o.play?.gasBudget ?? 2n ** 64n, playPerMinute = o.play?.perMinute || 6;
+  // its own outbox too: drain sends every open row in a DB, so a shared one would mix the two paths' rows, gas and failures
+  const playDb = o.play ? (o.play.db ?? openOutbox(':memory:')) : null; // shortcut: in memory, a restart forgets an in-flight press (its meta-tx nonce still stops a second run); use a file if presses must survive restarts
 
   const reply = (res, status, body, cors) => {
     res.writeHead(status, { 'content-type': 'application/json', ...cors });
@@ -154,18 +159,22 @@ export function createRelayerServer(o) {
   }
 
   async function play(body) {
-    if (!o.play || !o.db) throw fail(404, 'playground disabled');
+    if (!o.play) throw fail(404, 'playground disabled');
     if (!PLAY_ACTIONS.includes(body.action)) throw fail(400, `action must be one of ${PLAY_ACTIONS.join(', ')}`);
+    const now = Date.now();
+    playHits = playHits.filter((t) => now - t < 60_000);
+    if (playHits.length >= playPerMinute) throw fail(429, `the playground took ${playHits.length} trades in the last minute, try again shortly`);
     if (playQueue >= 3) throw fail(429, 'the playground agent is busy, try again in a few seconds');
+    playHits.push(now);
     playQueue++;
     return (lock = lock.catch(() => {}).then(async () => { // built inside the lock: fresh state, one trade per block (COOLDOWN is an agent fault)
       if (killed()) throw fail(503, 'killed');
-      if (gasUsed >= gasBudget) throw fail(503, 'gas budget spent');
+      if (playGas >= playBudget) throw fail(503, 'the playground gas budget is spent');
       const b = await buildPlay(pub, o.play.cfg, body.action);
       if (b.refused) return { action: body.action, refused: b.refused, before: b.seat };
-      const { row } = enqueue(o.db, b.intent, b.policy);
-      const r = await drain(o.db, { relayer, sign: o.play.sign, gasBudget: gasBudget - gasUsed, killed });
-      gasUsed += r.gasUsed;
+      const { row } = enqueue(playDb, b.intent, b.policy);
+      const r = await drain(playDb, { relayer, sign: o.play.sign, gasBudget: playBudget - playGas, killed });
+      playGas += r.gasUsed;
       const done = r.rows.find((x) => x.id === row.id);
       return { action: body.action, status: done.status, hash: done.tx_hash, outcome: done.payload.outcome ?? null, before: b.seat, after: seatView(await readState(pub, o.play.cfg)) };
     }).finally(() => { playQueue--; }));
@@ -208,6 +217,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dbPath = env.RELAYER_OUTBOX_DB ?? new URL('../runs/relayer-outbox.sqlite', import.meta.url).pathname;
   mkdirSync(new URL('.', pathToFileURL(dbPath)), { recursive: true });
   const play = playConfig(dep, env.SEPOLIA_RPC_URL, env.PLAYGROUND_PK); // the public playground agent, once scripts/playground.js ran
+  if (play) Object.assign(play, { gasBudget: env.PLAYGROUND_GAS_BUDGET ? BigInt(env.PLAYGROUND_GAS_BUDGET) : undefined, perMinute: Number(env.PLAYGROUND_RATE) || 6 });
   const server = createRelayerServer({
     relayer, chainId, db: openOutbox(dbPath), gate: dep.core.deploy.gate, codeHash: keccak256(await relayer.publicClient.getCode({ address: dep.core.admin.address })),
     accounts: [dep.core.admin.address, dep.spike.account.address, dep.core.slicerAccount.address, dep.core.llmAccount.address],

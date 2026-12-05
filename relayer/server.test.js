@@ -65,3 +65,25 @@ test('kill switch 503, rate limit 429', async () => {
     assert.deepEqual(codes, [400, 400, 429]);
   } finally { r.s.close(); }
 });
+
+test('playground: its own outbox, gas budget and global per-minute cap, checked before any RPC', async () => {
+  const relayer = { address: A, publicClient: {}, walletClient: {} }; // any RPC use would throw
+  const play = { cfg: {}, sign: () => { throw new Error('must not sign'); }, gasBudget: 0n, perMinute: 2 };
+  const s = createRelayerServer({ relayer, chainId: 11155111, gate: A, accounts: [A], play }); // no shared outbox: the playground keeps its own
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const press = async (action = 'clean') => {
+    const r = await fetch(`http://127.0.0.1:${s.address().port}/v1/play`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action }) });
+    return { status: r.status, body: await r.json() };
+  };
+  try {
+    assert.equal((await press('nope')).status, 400); // an invalid action is not counted
+    for (let i = 0; i < 2; i++) {
+      const r = await press();
+      assert.equal(r.status, 503);
+      assert.match(r.body.error, /playground gas budget/);
+    }
+    const capped = await press();
+    assert.equal(capped.status, 429);
+    assert.match(capped.body.error, /2 trades in the last minute/);
+  } finally { s.close(); }
+});
