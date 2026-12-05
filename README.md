@@ -149,6 +149,24 @@ It does not raise the cost of a single push restored a block later, and LP reven
 cd contracts && forge test --match-path 'test/experiments/*' -vv
 ```
 
+### Gas
+
+From live Sepolia receipts (`deployments/sepolia.json`), except the gate row (`forge test --gas-report`, median).
+
+| Action | Gas |
+|---|---|
+| Plain v4 swap on the hooked pool, from an ordinary wallet | 203,702 |
+| `gate.swap` alone, including the v4 swap and the hook (unit tests) | 237,579 |
+| Agent swap end to end: agent-signed meta-tx → Bloxchain account → gate → pool | 2,412,001 |
+| Same, refused by the gate (nothing moves) | 1,927,383 |
+| Same on the congestion-priced router pool | 2,145,489 |
+| Direct token transfer by the agent, rejected by the account | 99,224 |
+| Key rotation (one Owner role batch) | 3,126,745 |
+| ENS policy record (`setText`) | 52,642 |
+| Steward removes a name | 163,364 |
+
+About 90% of an agent swap is the Bloxchain account path (meta-tx signature and role checks, and the account's on-chain record of each request); we have not broken it down further. The gate and hook add little over a plain swap.
+
 ## Run it
 
 ```
@@ -169,6 +187,7 @@ Copy `.env.example` to `.env` for scripts that send transactions. Scripts are re
 - **Impact refusal is rare on a deep pool.** With our pool's depth, a single swap needs far more than any window to exceed `maxImpactBps`, so the TWAP check does the real work.
 - **An agent's own over-impact swap is labelled a market fault.** If one in-window swap moves the price more than `maxImpactBps` (or past the router pool's per-block cap), the hook's `ImpactExceeded` is classified as a market fault, so the agent pays only gas, not a strike. It needs a window large relative to pool depth; on our pool a 50 tUSD swap moves the price about 0.1 bp.
 - **`worstCaseLoss` excludes the pool fee.** It bounds price impact; with a 0.30% fee under a 0.50% impact cap the measured loss stayed inside it.
+- **Gas.** An agent swap costs about 2.4M gas on Sepolia, about 12 times a plain swap, mostly in the Bloxchain account path (see [Gas](#gas)).
 - **Testnet only.** Test tokens, a pool we seeded, and a fleet we run. Nothing is deployed on mainnet.
 
 ## What is new and what is reused
