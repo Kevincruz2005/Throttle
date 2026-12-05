@@ -1,12 +1,15 @@
 // Read-only check of the README's claims against Sepolia. No keys, no .env:  npm run verify
 //   1. every transaction in the README's "Live proofs" table: mined with the stated outcome, and the gate/hook event it claims
-//   2. live claims read from chain state now (ENS answers computed from the gate, the rotated key, the pruned name, fleet policy)
+//   2. live claims read from chain state now (ENS answers computed from the gate, the rotated key, the MCP endpoint found by name,
+//      the pruned name, fleet policy)
 // RPC: SEPOLIA_RPC_URL if set, else a public endpoint.
 import { readFileSync } from 'node:fs';
 import { createPublicClient, http, parseAbi, parseEventLogs } from 'viem';
 import { sepolia } from 'viem/chains';
 import { getEnsAddress, getEnsText } from 'viem/actions';
 import { gateAbi } from '../agent/abi.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const dep = JSON.parse(read('../deployments/sepolia.json'));
@@ -62,6 +65,17 @@ await check(`steady.${name} text throttle.window is the gate's live window, not 
   const [text, seat] = await Promise.all([getEnsText(pub, { name: `steady.${name}`, key: 'throttle.window', ...ens }),
     pub.readContract({ address: gate, abi: gateAbi, functionName: 'seatOf', args: [mid, account] })]);
   return [text === String(seat.W), `ENS ${text}, gate seat W ${seat.W}`];
+});
+await check(`steady.${name} names its MCP endpoint, and that endpoint answers with the gate's stored window`, async () => {
+  const url = await getEnsText(pub, { name: `steady.${name}`, key: 'agent-endpoint[mcp]', ...ens });
+  if (!url) return [false, 'no agent-endpoint[mcp] record'];
+  const client = new Client({ name: 'throttle-verify', version: '1' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(url)));
+  try {
+    const r = await client.callTool({ name: 'status', arguments: { ens: `steady.${name}` } });
+    const W = JSON.parse(r.content[0].text).fromChain?.storedW, seat = await pub.readContract({ address: gate, abi: gateAbi, functionName: 'seatOf', args: [mid, account] });
+    return [W === String(seat.W), `${url}: W ${W}, gate ${seat.W}`];
+  } finally { await client.close(); }
 });
 await check(`llm.${name} no longer resolves (removed by the steward)`, async () => {
   const addr = await getEnsAddress(pub, { name: `llm.${name}`, ...ens }).catch(() => null);
