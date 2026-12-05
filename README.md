@@ -2,7 +2,9 @@
 
 **TCP for AI agents trading shared liquidity.**
 
-A fixed spending limit for a trading agent is always wrong: too tight and the agent can't do its job, too loose and one bad decision (or one prompt injection) drains the account. Throttle *learns* each agent's limit the way TCP learns bandwidth, on chain:
+> **What it does, in numbers.** We gave a fully compromised LLM agent 55 attack attempts on a Sepolia fork, through the real relayer, account and gate: the attacker received nothing, and the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound. When we leaked an agent's key on Sepolia, one Owner transaction cut it off: the leaked key's next swap was mined and reverted, and the agent kept its earned standing under a new key. Over 30 simulated epochs, a well-behaved agent traded 7.2× the volume a cautious fixed cap allows, and an agent that turned greedy was suspended within one epoch. Every live claim here can be checked with `npm run verify`, without keys.
+
+A fixed spending limit for a trading agent is always wrong: too tight and the agent can't do its job, too loose and one bad decision (or one prompt injection) drains the account. Trading desks solved this for people long ago: a new trader gets a small limit that grows with a clean record and is cut after a breach. AI agents today get a fixed key. Throttle *learns* each agent's limit the way TCP learns bandwidth, on chain:
 
 - **Windows.** Each agent gets a per-epoch window `W` that grows after clean trades (slow start, then additive increase) and halves on an agent fault (multiplicative decrease). Repeated faults suspend the agent. All agents of a principal share one fleet capacity.
 - **Fault attribution.** TCP learned to tell congestion from wireless loss; Throttle tells **agent faults** (oversized, careless) from **market faults** (the pool was manipulated, the price moved). Only agent faults cost window. A manipulated pool refuses the trade and the agent keeps its standing.
