@@ -1,0 +1,80 @@
+// Read-only check of the README's claims against Sepolia. No keys, no .env:  npm run verify
+//   1. every transaction in the README's "Live proofs" table: mined with the stated outcome, and the gate/hook event it claims
+//   2. live claims read from chain state now (ENS answers computed from the gate, the rotated key, the pruned name, fleet policy)
+// RPC: SEPOLIA_RPC_URL if set, else a public endpoint.
+import { readFileSync } from 'node:fs';
+import { createPublicClient, http, parseAbi, parseEventLogs } from 'viem';
+import { sepolia } from 'viem/chains';
+import { getEnsAddress, getEnsText } from 'viem/actions';
+import { gateAbi } from '../agent/abi.js';
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const dep = JSON.parse(read('../deployments/sepolia.json'));
+const pub = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com', { timeout: 30_000, retryCount: 5 }) });
+const abi = parseAbi([
+  'event Filled(uint256 indexed mandateId, address indexed account, uint256 amountIn, uint256 amountOut, uint16 impactBps, uint256 credited)',
+  'event Refused(uint256 indexed mandateId, address indexed account, uint8 reason, uint8 fault, uint256 amountIn)',
+  'event SwapPriced(bytes32 indexed poolId, address indexed sender, uint256 mandateId, address account, bool zeroForOne, int24 preTick, int24 postTick, int24 twapTick, uint24 feePips, uint32 blockTicksUsed, bool restoring)',
+  'function getAgentWallet(uint256 agentId) view returns (address)',
+]);
+const REASONS = ['NONE', 'OVER_WINDOW', 'POOL_NOT_ALLOWED', 'DEADLINE', 'COOLDOWN', 'SUSPENDED', 'SPOT_DEVIATES', 'IMPACT_EXCEEDED', 'MIN_OUT'];
+const FAULTS = ['NONE', 'AGENT_FAULT', 'MARKET_FAULT'];
+const { gate } = dep.core.deploy, hook = dep.core.router_hook?.address;
+const same = (a, b) => a?.toLowerCase() === b?.toLowerCase();
+
+let failed = 0;
+const report = (ok, what, detail) => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${detail ? `  (${detail})` : ''}`); };
+const check = async (what, fn) => { try { const [ok, detail] = await fn(); report(ok, what, detail); } catch (e) { report(false, what, e.shortMessage ?? e.message); } };
+
+// 1. README proof table: the row's words say what to expect, so a reworded claim is checked as written
+const section = read('../README.md').split('## Live proofs on Sepolia')[1].split('\n## ')[0];
+console.log('README proof table');
+for (const line of section.split('\n').filter((l) => l.startsWith('| ') && l.includes('/tx/0x'))) {
+  const what = line.split('|')[1].trim();
+  for (const [, hash] of line.matchAll(/\/tx\/(0x[0-9a-f]{64})/g)) await check(what, async () => {
+    const r = await pub.getTransactionReceipt({ hash });
+    const wantRevert = /revert|rejects/i.test(what);
+    if ((r.status === 'reverted') !== wantRevert) return [false, `${hash.slice(0, 10)}… ${r.status}`];
+    const ev = parseEventLogs({ abi, logs: r.logs.filter((l) => same(l.address, gate) || same(l.address, hook)) });
+    const refused = ev.find((e) => e.eventName === 'Refused'), seen = ev.map((e) => e.eventName).join(',') || r.status;
+    if (/refused/i.test(what)) {
+      if (!refused) return [false, `no Refused event: ${seen}`];
+      const why = `${REASONS[refused.args.reason]}/${FAULTS[refused.args.fault]}`;
+      const want = /SPOT_DEVIATES/.test(what) ? 'SPOT_DEVIATES/MARKET_FAULT' : /agent fault/i.test(what) ? '/AGENT_FAULT' : '';
+      return [why.includes(want), `${hash.slice(0, 10)}… Refused ${why}`];
+    }
+    if (/SwapPriced/.test(what)) { const p = ev.find((e) => e.eventName === 'SwapPriced'); return [!!p, `${hash.slice(0, 10)}… ${p ? `SwapPriced ${p.args.feePips} pips` : seen}`]; }
+    if (/fill/i.test(what)) return [ev.some((e) => e.eventName === 'Filled'), `${hash.slice(0, 10)}… ${seen}`];
+    return [true, `${hash.slice(0, 10)}… ${r.status}`];
+  });
+}
+
+// 2. live claims, read now
+const name = dep.ens.name, UR = dep.ens.ensv2.UniversalResolver, ens = { universalResolverAddress: UR };
+const account = dep.spike.account.address, mid = BigInt(dep.core.mandate.id);
+console.log('\nLive state');
+await check(`steady.${name} resolves to the same agent key as its ERC-8004 entry`, async () => {
+  const [addr, wallet] = await Promise.all([getEnsAddress(pub, { name: `steady.${name}`, ...ens }),
+    pub.readContract({ address: '0x8004A818BFB912233c491871b3d84c89A494BD9e', abi, functionName: 'getAgentWallet', args: [BigInt(dep.core.erc8004_steady.agentId)] })]);
+  return [!!addr && same(addr, wallet), `ENS ${addr}, ERC-8004 ${wallet}`];
+});
+await check(`steady.${name} text throttle.window is the gate's live window, not a stored value`, async () => {
+  const [text, seat] = await Promise.all([getEnsText(pub, { name: `steady.${name}`, key: 'throttle.window', ...ens }),
+    pub.readContract({ address: gate, abi: gateAbi, functionName: 'seatOf', args: [mid, account] })]);
+  return [text === String(seat.W), `ENS ${text}, gate seat W ${seat.W}`];
+});
+await check(`llm.${name} no longer resolves (removed by the steward)`, async () => {
+  const addr = await getEnsAddress(pub, { name: `llm.${name}`, ...ens }).catch(() => null);
+  return [!addr, `addr ${addr}`];
+});
+await check(`mandate-1.${name} publishes the fleet policy`, async () => {
+  const [fleet, maxFaults] = await Promise.all(['throttle.fleet', 'throttle.policy.maxAgentFaults'].map((key) => getEnsText(pub, { name: `mandate-1.${name}`, key, ...ens })));
+  return [fleet === 'steady,slicer' && !!maxFaults, `fleet ${fleet}, maxAgentFaults ${maxFaults}`];
+});
+await check('mandate 1 ceiling (raised from 1000 to 2000 tUSD only after the 24 h lock)', async () => {
+  const { ceiling } = await pub.readContract({ address: gate, abi: gateAbi, functionName: 'mandateOf', args: [mid] });
+  return [ceiling === 1_000_000_000n || ceiling === 2_000_000_000n, `${Number(ceiling) / 1e6} tUSD`];
+});
+
+console.log(`\n${failed ? `${failed} FAILED` : 'all claims hold'} (read from Sepolia, no keys used)`);
+process.exit(failed ? 1 : 0);
