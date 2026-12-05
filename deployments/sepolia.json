@@ -872,6 +872,12 @@
       "tx": "0x59d9d5db30cb1c72bd2da2ffb18ec6efda3d8b79a6439d60b5739c2fa4f104cd",
       "gasUsed": "1009918",
       "block": "12273785"
+    },
+    "ceilingRaise": {
+      "tx": "0xee379f6c0926882a88207d0888c40c8e6413a0a9d3440594cc774f96db43047d",
+      "gasUsed": "157606",
+      "before": "1000000000",
+      "after": "2000000000"
     }
   },
   "ens": {
