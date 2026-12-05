@@ -45,6 +45,7 @@ Live site: https://throttle-ruddy.vercel.app
 ### Bloxchain Protocol
 - **Each agent trades from its own Bloxchain `BasicAccount`.** The agent key can only sign `gate.swap` (fast path) or *request* `gate.swapEscalated` (held path); every other selector and target is rejected by the account (`relayer/wiring.js`).
 - **Review before settle.** A trade above the agent's window but within the ceiling is held as a time-locked request; only the Owner can approve it (meta-tx, relayed) or **cancel** it. Admin changes such as raising a ceiling go through a 24 h time lock.
+- **Key compromise.** If an agent key leaks, the Owner swaps it for a new one in one role batch; the old key's next swap is rejected by the account and the agent keeps its seats and earned windows (`scripts/key-drill.js`).
 - **Relayer safety.** The relayer only pays for accounts whose runtime code hash equals the official Bloxchain clone and that hold the BROADCASTER role (`relayer/server.js`).
 
 ### ENS
@@ -64,6 +65,10 @@ Live site: https://throttle-ruddy.vercel.app
 | Next agent swap refused `SPOT_DEVIATES / MARKET_FAULT`, no strike | [`0x297d9173…`](https://sepolia.etherscan.io/tx/0x297d91736e5083992f2da3af9302aa1f207240ce68b948ae6a1d699844dc2b3b) |
 | Agent requests a 150 tUSD trade above its window: held, nothing moves | [`0x8d15d012…`](https://sepolia.etherscan.io/tx/0x8d15d012839d8dbb325279f8ecc37590d7b9d0532779d4cb32666ca883210ac2) |
 | Owner cancels the held trade (meta-tx, relayed); status `CANCELLED` | [`0x5645c42a…`](https://sepolia.etherscan.io/tx/0x5645c42a4f1b167a3d359032163c736a10683aa403375bef59a9adab1b7a7d2e) |
+| Steady's agent key rotated: one Owner batch revokes the old key and adds a new one; seats unchanged | [`0xec20ee28…`](https://sepolia.etherscan.io/tx/0xec20ee2868e5ddd722e31708ea46043dfc6c6b19bd580fa5a9978d9e54b78ccd) |
+| A swap signed with the old key, mined and reverted `SignerNotAuthorized` | [`0x083482c3…`](https://sepolia.etherscan.io/tx/0x083482c313cd235ee302d3e6be008ccc91208870fc7fb1bed8b3242bf26ba10e) |
+| The new key's swap fills | [`0x78c9ce6f…`](https://sepolia.etherscan.io/tx/0x78c9ce6f4b596da5692d1cf1db30415cc28d47474b5bf2fca4f81b91ccff47ef) |
+| ENS `steady` address and the ERC-8004 agentWallet moved to the new key | [`0x133b0b44…`](https://sepolia.etherscan.io/tx/0x133b0b44b4daad5e00d1373d8188b8fdd27871285bfcc04f8727c5b66c44707d), [`0x72296082…`](https://sepolia.etherscan.io/tx/0x72296082588f8e3c54dd7f22334f97b448c153d4c6b2972ec5252ccc20bef304) |
 | Mandate 3 created on the router pool, accepting mandate 1's record | [`0xd030cdcc…`](https://sepolia.etherscan.io/tx/0xd030cdccc33fc5ac09f56cd9ca6730385684d6d6daaeef4806b50ccb03d1e3c7) |
 | Steady swaps on the router pool; the hook prices it (`SwapPriced`, 3000 pips) | [`0xf5ba98de…`](https://sepolia.etherscan.io/tx/0xf5ba98de31fa57aeaf3139e09a9f3be408ba98ed4f60b269526da70e34b8b5de) |
 | Fleet policy written to ENS (`throttle.policy.maxAgentFaults`) | [`0x8d20069d…`](https://sepolia.etherscan.io/tx/0x8d20069d032e88fd8572b5e917de227d0b2231d9ebc79218cc006b0bf3e2d2cb) |
