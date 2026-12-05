@@ -13,6 +13,7 @@ Feedback from building Throttle on Ethereum Sepolia with Uniswap v4 and Bloxchai
 ### Uniswap API on Sepolia
 - The docs list Ethereum Sepolia (11155111) as supported, and a control quote WETH→USDC on Sepolia returned 200 with a v3 route, so key and chain worked.
 - **Our hooked v4 pool could not be quoted.** Every `/v1/quote` for our tUSD/tWETH v4 pool (custom hook, live liquidity, filling through PoolManager all day) returned 404 `NoRouteFoundError`, with `protocols: ["V4"]` plus `V4_HOOKS_INCLUSIVE`, `V4_HOOKS_ONLY`, and all protocols, small amounts in both directions. requestIds: `a2650821e78acb6bf35ea9e5a651f66e`, `46f6a1ce5e324d1ba6f97ed32aa438a8`, `0d100fa116d904e444a18e319a39989f`, `b49cd6dc2d49f1f4157d6ca1470dbec3`, `91ee76b96f4949e74483bdf35387013d`.
+- **Rechecked about 1.5 days later (2026-12-05):** the same three variants still returned 404 `NoRouteFoundError` (requestIds `c81ce7b7256bb7c91e1dbfafc6a86327`, `6b82bb035a508ddf5abd9fa8d54f523f`, `43408b265608370aee5fbdef3683ff1b`), while the WETH→USDC control still returned 200. So it is not a delay of a few hours.
 - **Ask:** a way to quote a specific `PoolKey`, or documented indexing rules and latency for new hook pools on testnets. Until then our agents quote with the on-chain V4Quoter.
 - The developer dashboard shows the rate limit (6 RPS) and request success rate clearly, which made it easy to confirm the failures were real.
 
