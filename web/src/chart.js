@@ -1,70 +1,68 @@
-import Chart from 'chart.js/auto';
+// Live windows of one mandate's agents (Fleet page): WindowChanged / Suspended since the gate's deploy, plus each seat read live every 12 s.
 import { getAbiItem } from 'viem';
 import { gateAbi } from './chain.js';
+import { Chart, DASH, onTheme, themeCharts } from './chart-theme.js';
+import { chunkedLogs } from './history.js';
 import { capacityK } from './lib.js';
+import { el, statusOf, tagEl } from './ui.js';
 
-const CHUNK = 9000n; // public RPC getLogs limit is 50 000 blocks (publicnode); stay well under
-const COLORS = { steady: '#2563eb', slicer: '#d97706', llm: '#7c3aed' };
 const wEv = getAbiItem({ abi: gateAbi, name: 'WindowChanged' }), sEv = getAbiItem({ abi: gateAbi, name: 'Suspended' });
+const usd = (v) => (Number(v) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-async function logsSince(pub, cfg, from, to) {
-  const out = [];
-  for (let a = from; a <= to; a += CHUNK) {
-    const toBlock = a + CHUNK - 1n < to ? a + CHUNK - 1n : to;
-    out.push(...(await pub.getLogs({ address: cfg.gate, events: [wEv, sEv], args: { mandateId: BigInt(cfg.mandateId) }, fromBlock: a, toBlock })));
-  }
-  return out;
-}
-
-export async function startChart(pub, cfg, els) {
-  const byAcct = Object.fromEntries(cfg.labels.map((l) => [cfg.accounts[l].toLowerCase(), l]));
-  const events = []; // {label, block, W?, suspended?}
-  const ts = new Map();
-  let next = BigInt(cfg.deployBlock), seats = {}, mandate;
-  const stamp = async (blocks) => {
-    await Promise.all([...new Set(blocks)].filter((b) => !ts.has(b)).map(async (b) => ts.set(b, Number((await pub.getBlock({ blockNumber: b })).timestamp) * 1000)));
-  };
+/** els: { canvas, status, seats, onMandate(m, K) }; accounts: { label: address }. Returns stop(). */
+export function startChart(pub, cfg, { mandateId, accounts, ...els }) {
+  const id = BigInt(mandateId), labels = Object.keys(accounts), byAcct = Object.fromEntries(labels.map((l) => [accounts[l].toLowerCase(), l]));
+  const events = [], ts = new Map();
+  let next = BigInt(cfg.deployBlock), seats = {}, mandate, timer, stopped = false, t = themeCharts();
   const chart = new Chart(els.canvas, { type: 'line', data: { datasets: [] }, options: {
-    animation: false, maintainAspectRatio: false, parsing: false,
-    scales: { x: { type: 'linear', ticks: { callback: (v) => new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } }, y: { title: { display: true, text: 'window W (tUSD)' }, ticks: { callback: (v) => (v / 1e6).toLocaleString() }, beginAtZero: true } },
-    plugins: { tooltip: { callbacks: { title: (i) => new Date(i[0].parsed.x).toLocaleString() } } },
+    animation: false, maintainAspectRatio: false, parsing: false, interaction: { mode: 'nearest', intersect: false },
+    scales: { x: { type: 'linear', grid: { display: false }, ticks: { maxTicksLimit: 8, callback: (v) => new Date(v).toLocaleDateString([], { month: 'short', day: 'numeric' }) } },
+      y: { title: { display: true, text: 'window (tUSD)' }, ticks: { callback: (v) => usd(v) }, beginAtZero: true } },
+    plugins: { tooltip: { callbacks: { title: (i) => new Date(i[0].parsed.x).toLocaleString(), label: (i) => `${i.dataset.label}: ${usd(i.parsed.y)} tUSD` } } },
   } });
+
+  function render() {
+    if (!mandate || stopped) return;
+    const now = Date.now(), t0 = Math.min(...events.map((e) => e.t), now), used = Number(mandate.capacityUsed);
+    const shown = labels.filter((l) => seats[l]?.active || events.some((e) => e.label === l));
+    const ds = shown.map((l, i) => {
+      const mine = events.filter((e) => e.W !== null && e.label === l);
+      // from the first event (or, if the window never moved, from the start) to the live value now
+      const pts = [{ x: t0, y: mine.length ? mine[0].oldW : Number(seats[l].W) }, ...mine.map((e) => ({ x: e.t, y: e.W })), { x: now, y: Number(seats[l].W) }];
+      return { label: `${l} (${statusOf(seats[l])})`, data: pts, stepped: 'before', pointStyle: 'line', borderColor: t.ink, borderWidth: 2.5, borderDash: DASH[i % DASH.length], pointRadius: 0,
+        backgroundColor: t.area, fill: i === 0 ? 'origin' : false, order: i === 0 ? 9 : 1 }; // the filled area is drawn first, under the other lines
+    });
+    // K (in the header) is far above today's windows; drawing it would flatten every sawtooth, so the line is capacity used now
+    ds.push({ label: `capacity used now: ${usd(used)} tUSD`, data: [{ x: t0, y: used }, { x: now, y: used }], borderColor: t.muted, borderDash: [2, 4], borderWidth: 1.5, pointRadius: 0, pointStyle: 'line' });
+    chart.data.datasets = ds;
+    chart.update();
+    els.seats?.replaceChildren(...shown.map((l) => {
+      const s = seats[l], d = el('div', `seat${s.suspended ? ' susp' : ''}`);
+      d.append(el('strong', 'mono', l), tagEl(s), el('span', '', `window ${usd(s.W)} tUSD, ${s.fills} fills, ${s.agentFaults} agent faults, ${s.marketFaults} market faults`));
+      return d;
+    }));
+  }
 
   async function refresh() {
     const head = await pub.getBlockNumber();
     if (head >= next) {
-      const logs = (await logsSince(pub, cfg, next, head)).filter((l) => byAcct[l.args.account.toLowerCase()]);
+      const { logs } = await chunkedLogs(pub, { address: cfg.gate, events: [wEv, sEv], args: { mandateId: id } }, next, head);
+      const mine = logs.filter((l) => byAcct[l.args.account.toLowerCase()]).sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex);
       next = head + 1n;
-      await stamp(logs.map((l) => l.blockNumber));
-      for (const l of logs) events.push({ label: byAcct[l.args.account.toLowerCase()], t: ts.get(l.blockNumber), W: l.eventName === 'WindowChanged' ? Number(l.args.newW) : null, susp: l.eventName === 'Suspended', why: l.args.why });
+      await Promise.all([...new Set(mine.map((l) => l.blockNumber))].filter((b) => !ts.has(b)).map(async (b) => ts.set(b, Number((await pub.getBlock({ blockNumber: b })).timestamp) * 1000)));
+      for (const l of mine) events.push({ label: byAcct[l.args.account.toLowerCase()], t: ts.get(l.blockNumber), W: l.eventName === 'WindowChanged' ? Number(l.args.newW) : null, oldW: l.eventName === 'WindowChanged' ? Number(l.args.oldW) : null });
     }
     [mandate, seats] = await Promise.all([
-      pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'mandateOf', args: [BigInt(cfg.mandateId)] }),
-      Promise.all(cfg.labels.map((l) => pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'seatOf', args: [BigInt(cfg.mandateId), cfg.accounts[l]] }))).then((r) => Object.fromEntries(cfg.labels.map((l, i) => [l, r[i]]))),
+      pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'mandateOf', args: [id] }),
+      Promise.all(labels.map((l) => pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'seatOf', args: [id, accounts[l]] }))).then((r) => Object.fromEntries(labels.map((l, i) => [l, r[i]]))),
     ]);
-    const now = Date.now(), t0 = Math.min(...events.map((e) => e.t), now);
-    const K = Number(capacityK(mandate)), used = Number(mandate.capacityUsed);
-    const ds = cfg.labels.map((l) => {
-      const pts = events.filter((e) => e.W !== null && e.label === l).map((e) => ({ x: e.t, y: e.W }));
-      const s = seats[l], susp = s.suspended;
-      pts.push({ x: now, y: Number(s.W) }); // live value from the seat, extends the last step to now
-      const marks = events.filter((e) => e.susp && e.label === l).map((e) => e.t);
-      return { label: `${l}${susp ? (s.W === 0n ? ' (paused)' : ' (SUSPENDED)') : ''}`, data: pts, stepped: 'before', borderColor: susp ? '#b3261e' : COLORS[l], backgroundColor: COLORS[l],
-        borderDash: susp ? [6, 4] : [], pointRadius: (c) => (marks.includes(c.raw?.x) ? 7 : 2), pointStyle: (c) => (marks.includes(c.raw?.x) ? 'crossRot' : 'circle') };
-    });
-    const flat = (label, y, color) => ({ label, data: [{ x: t0, y }, { x: now, y }], borderColor: color, borderDash: [2, 3], pointRadius: 0 });
-    // K (in the status line) is far above today's windows; drawing it would flatten every sawtooth
-    chart.data.datasets = [...ds, flat(`capacityUsed = ${(Number(used) / 1e6).toLocaleString()} tUSD`, used, '#667')];
-    chart.update();
-    els.status.textContent = `${events.length} gate events since block ${cfg.deployBlock}; updated ${new Date().toLocaleTimeString()} (polls every 12 s). K = budget·10000/maxImpactBps; capacityUsed is the current value (no history event).`;
-    els.seats.replaceChildren(...cfg.labels.map((l) => {
-      const s = seats[l], d = document.createElement('div');
-      d.className = `seat${s.suspended ? ' susp' : ''}`;
-      d.textContent = `${l}: W ${s.W}, ${!s.active ? 'unenrolled' : s.suspended ? (s.W === 0n ? 'paused' : 'SUSPENDED') : 'active'}, fills ${s.fills}, agent faults ${s.agentFaults}, market faults ${s.marketFaults}`;
-      return d;
-    }));
+    els.onMandate?.(mandate, capacityK(mandate));
+    render();
+    els.status.textContent = `${events.length} window events since block ${cfg.deployBlock}. Updated ${new Date().toLocaleTimeString()}; refreshes every 12 s.`;
   }
-  const tick = () => refresh().catch((e) => (els.status.textContent = `chart error: ${e.shortMessage ?? e.message}; retrying`));
-  await tick();
-  setInterval(tick, 12000);
+  const tick = () => refresh().catch((e) => { els.status.textContent = `Couldn't read Sepolia: ${e.shortMessage ?? e.message}. Retrying in 12 s.`; });
+  onTheme(() => { t = themeCharts(); render(); });
+  tick();
+  timer = setInterval(tick, 12000);
+  return () => { stopped = true; clearInterval(timer); chart.destroy(); };
 }

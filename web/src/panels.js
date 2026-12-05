@@ -1,7 +1,7 @@
 // Router pool panel (live congestion fee + SwapPriced events) and ENS policy panel (the steward's decisions).
 import { parseAbi } from 'viem';
 import { decide, ensGetText, POLICY_KEYS, readFleet } from '../../agent/steward.js';
-import { chunkedLogs } from './replay.js';
+import { chunkedLogs } from './history.js';
 import { $, el, shortAddr, txLink } from './ui.js';
 
 const hookAbi = parseAbi([

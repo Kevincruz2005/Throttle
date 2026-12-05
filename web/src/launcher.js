@@ -102,7 +102,7 @@ export function startLauncher(pub, cfg, wallet) {
     const ready = wallet.signer && !running;
     $('lrun').disabled = !ready; $('lrun').textContent = started() ? 'Resume' : 'Start';
     $('lreset').disabled = running || !started();
-    $('lnote').textContent = wallet.signer ? '' : 'Connect a wallet on Sepolia in the Owner console above (any wallet can launch its own mandate).';
+    $('lnote').textContent = wallet.signer ? '' : 'Connect a wallet on Sepolia in the Owner tab (any wallet can launch its own mandate).';
   }
   function loadState() {
     try { state = { inputs: { ...DEFAULTS }, done: {}, ...JSON.parse(localStorage.getItem(store()) ?? '{}') }; } catch { state = { inputs: { ...DEFAULTS }, done: {} }; }

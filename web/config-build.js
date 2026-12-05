@@ -11,14 +11,14 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
   const agentFiles = readdirSync(new URL('web/public/agents/', ROOT)).filter((f) => f.endsWith('.json'));
   const agents = agentFiles.map((f) => f.replace(/\.json$/, ''));
   // Gate deploy block: the earliest receipt among the deploy txs (override: VITE_DEPLOY_BLOCK).
+  const blockOf = async (hash) => {
+    const r = await (await fetch(rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }) })).json();
+    return r.result ? parseInt(r.result.blockNumber, 16) : null;
+  };
   let deployBlock = Number(process.env.VITE_DEPLOY_BLOCK ?? 0);
   if (!deployBlock) {
-    const blocks = [];
-    for (const hash of d.txs) {
-      const r = await (await fetch(rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }) })).json();
-      if (r.result) blocks.push(parseInt(r.result.blockNumber, 16));
-    }
+    const blocks = (await Promise.all(d.txs.map(blockOf))).filter(Boolean);
     if (!blocks.length) throw new Error('cannot find the gate deploy block; set VITE_DEPLOY_BLOCK');
     deployBlock = Math.min(...blocks);
   }
@@ -28,7 +28,7 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
   return {
     chainId: dep.chainId, deployBlock,
     gate: d.gate, hook: d.hook, tokens: { tUSD: d.tUSD, tWETH: d.tWETH }, poolId: d.poolId,
-    mandateId: core.mandate.id, mandateIds: [core.mandate.id, core.mandate2.id, core.router_mandate.id].map(String),
+    mandateId: core.mandate.id, mandateIds: [core.mandate.id, core.mandate2.id, core.router_mandate.id, core.play_mandate?.id].filter(Boolean).map(String),
     router: { hook: core.router_hook.address, pool: core.router_pool.pool, poolId: core.router_pool.poolId }, admin: core.admin.address, pool: d.pool,
     factory: getOfficialBasicMint(official).factory, factoryGas: String(basicFactorySendGasLimit(official)),
     ens: { registry: dep.ens.ensv2.ETHRegistry, subregistry: (core.ensReg_registry ?? core.ensSubregistry).address }, // the pruneable one once scripts/ens-registry.js ran
@@ -39,7 +39,7 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
     stateView: '0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c',
     accounts, agents,
     // public playground agent (scripts/playground.js), once its live setup finished
-    play: core.play_enroll ? { account: core.play_account.address, mandateId: String(core.play_mandate.id) } : null,
+    play: core.play_enroll ? { account: core.play_account.address, mandateId: String(core.play_mandate.id), block: (await blockOf(core.play_mandate.tx)) ?? deployBlock } : null,
     labels: Object.keys(accounts),
   };
 }

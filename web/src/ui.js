@@ -6,6 +6,10 @@ export const el = (tag, cls, text) => Object.assign(document.createElement(tag),
 export const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 export const EXPLORER = 'https://sepolia.etherscan.io/tx/';
 export const txLink = (hash) => Object.assign(el('a', 'tx', `${hash.slice(0, 10)}…${hash.slice(-6)}`), { href: EXPLORER + hash, target: '_blank', rel: 'noopener' });
+/** Seat status word (gate.seatOf) and its tag: never colour alone, always the word. */
+export const statusOf = (s) => (!s.active ? 'unenrolled' : s.suspended ? (s.W === 0n ? 'paused' : 'suspended') : 'active');
+export const tagFor = (status) => el('span', `tag ${status}`, status[0].toUpperCase() + status.slice(1));
+export const tagEl = (s) => tagFor(statusOf(s));
 export const shortAddr = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 /** Decoded Bloxchain / contract error name when the SDK knows it, else the wallet or viem message. */
