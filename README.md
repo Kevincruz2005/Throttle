@@ -6,7 +6,7 @@
 
 A fixed spending limit for a trading agent is always wrong: too tight and the agent can't do its job, too loose and one bad decision (or one prompt injection) drains the account. Trading desks solved this for people long ago: a new trader gets a small limit that grows with a clean record and is cut after a breach. AI agents today get a fixed key. Throttle *learns* each agent's limit the way TCP learns bandwidth, on chain:
 
-- **Windows.** Each agent gets a per-epoch window `W` that grows after clean trades (slow start, then additive increase) and halves on an agent fault (multiplicative decrease). Repeated faults suspend the agent. All agents of a principal share one fleet capacity.
+- **Windows.** Each agent gets a per-epoch window `W` that grows after clean trades by additive increase (it doubles, TCP's slow start, only while below its threshold `S`, as for an agent bringing earned standing from another mandate or one reinstated after a pause) and halves on an agent fault (multiplicative decrease). Repeated faults suspend the agent. All agents of a principal share one fleet capacity.
 - **Fault attribution.** TCP learned to tell congestion from wireless loss; Throttle tells **agent faults** (oversized, careless) from **market faults** (the pool was manipulated, the price moved). Only agent faults cost window. A manipulated pool refuses the trade and the agent keeps its standing.
 - **Portable trust.** A new mandate can accept another mandate's record as an issuer: an agent that earned a large window elsewhere starts above the floor instead of at zero.
 
@@ -199,7 +199,7 @@ Copy `.env.example` to `.env` for scripts that send transactions. Scripts are re
 ## Limits
 
 - **Stealth misuse.** An agent that stays just under its window and is never refused is never penalised; Throttle bounds it by the ceiling, not by its intent. (Measured in the experiment above.)
-- **Slow start costs volume.** A good agent starts small; against a fixed cap set at the ceiling it trades about 16% less.
+- **Starting at the floor costs volume.** A good agent starts small; against a fixed cap set at the ceiling it trades about 16% less.
 - **Epoch boundary.** An agent can use up to 2W across the end of one epoch and the start of the next.
 - **Portability ignores suspension.** Earned trust is computed from the best window on the issuer mandate; whoever enrolls the agent must check its status (the ENS `throttle.status` record) first.
 - **Impact refusal is rare on a deep pool.** With our pool's depth, a single swap needs far more than any window to exceed `maxImpactBps`, so the TWAP check does the real work.
