@@ -9,6 +9,8 @@
 //   Verified (digest recomputed, signature recovers to the signer, signer holds AGENT on the account), persisted in the outbox as 'signed'
 //   (idempotent: the same swap is never stored twice), then drained by this process, the only broadcaster for that DB.
 //   200 { status, duplicate, hash, outcome } | 400/403 rejected before any broadcast | 429 | 503.
+// POST /v1/play { action: 'clean' | 'oversized' | 'slipped' }  (public playground agent, relayer/playground.js; needs PLAYGROUND_PK
+//   and the scripts/playground.js setup). 200 { action, refused } | { action, status, hash, outcome, before, after } | 429 busy.
 // GET  /v1/health -> { ok, relayer, chainId, killed }
 // POST /v1/meta   { account: "0x..", signed: <meta-tx JSON> }   (Content-Type: application/json, <= 64 KB)
 //   signed = serializeMeta(sdkSignedMetaTx) from relayer/bloxchain.js: { txRecord{ txId, releaseTime, status, params{ requester, target,
@@ -34,6 +36,8 @@ import { GuardController, RuntimeRBAC, explainError, txIdFromReceipt, txStatusNa
 import { AGENT_ROLE, BROADCASTER_ROLE, GCS, SEND_GAS, clients, parseMeta, requestAndApproveData } from './bloxchain.js';
 import { drain, enqueue, openOutbox, policyOf } from './outbox.js';
 import { verifySignedSwap } from './intent.js';
+import { PLAY_ACTIONS, buildPlay, playConfig, seatView } from './playground.js';
+import { readState } from '../agent/market.js';
 import { gateAbi } from './wiring.js';
 
 const MAX_BODY = 64 * 1024;
@@ -51,14 +55,15 @@ const isAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(a ?? '');
 
 /**
  * @param {{ relayer: {publicClient, walletClient, address}, chainId: number, gate: string, accounts: string[], codeHash?: string (keccak of the deployment accounts' runtime code; unlisted accounts must match it),
- *   db?: DatabaseSync (outbox for /v1/intent), origins?: string[], killed?: () => boolean, gasBudget?: bigint, rateLimit?: number }} o
+ *   db?: DatabaseSync (outbox for /v1/intent and /v1/play), origins?: string[], killed?: () => boolean, gasBudget?: bigint, rateLimit?: number,
+ *   play?: { cfg: readState config + poolKey, sign: (intent) => signed meta-tx } (the public playground agent) }} o
  */
 export function createRelayerServer(o) {
   const { relayer, gate, origins = ['http://localhost:5173'], killed = () => false, gasBudget = 2n ** 64n, rateLimit = 10 } = o;
   const pub = relayer.publicClient;
   const known = new Set(o.accounts.map((a) => a.toLowerCase()));
   const hits = new Map(); // ip -> request timestamps (shortcut: in-memory, one process)
-  let gasUsed = 0n, lock = Promise.resolve();
+  let gasUsed = 0n, lock = Promise.resolve(), playQueue = 0;
 
   const reply = (res, status, body, cors) => {
     res.writeHead(status, { 'content-type': 'application/json', ...cors });
@@ -148,6 +153,24 @@ export function createRelayerServer(o) {
     }));
   }
 
+  async function play(body) {
+    if (!o.play || !o.db) throw fail(404, 'playground disabled');
+    if (!PLAY_ACTIONS.includes(body.action)) throw fail(400, `action must be one of ${PLAY_ACTIONS.join(', ')}`);
+    if (playQueue >= 3) throw fail(429, 'the playground agent is busy, try again in a few seconds');
+    playQueue++;
+    return (lock = lock.catch(() => {}).then(async () => { // built inside the lock: fresh state, one trade per block (COOLDOWN is an agent fault)
+      if (killed()) throw fail(503, 'killed');
+      if (gasUsed >= gasBudget) throw fail(503, 'gas budget spent');
+      const b = await buildPlay(pub, o.play.cfg, body.action);
+      if (b.refused) return { action: body.action, refused: b.refused, before: b.seat };
+      const { row } = enqueue(o.db, b.intent, b.policy);
+      const r = await drain(o.db, { relayer, sign: o.play.sign, gasBudget: gasBudget - gasUsed, killed });
+      gasUsed += r.gasUsed;
+      const done = r.rows.find((x) => x.id === row.id);
+      return { action: body.action, status: done.status, hash: done.tx_hash, outcome: done.payload.outcome ?? null, before: b.seat, after: seatView(await readState(pub, o.play.cfg)) };
+    }).finally(() => { playQueue--; }));
+  }
+
   return createServer(async (req, res) => {
     const origin = req.headers.origin;
     const cors = origin && origins.includes(origin) ? { 'access-control-allow-origin': origin, vary: 'Origin', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' } : {};
@@ -156,7 +179,7 @@ export function createRelayerServer(o) {
       if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
       const path = new URL(req.url, 'http://x').pathname;
       if (req.method === 'GET' && path === '/v1/health') return reply(res, 200, { ok: true, relayer: relayer.address, chainId: o.chainId, killed: killed() }, cors);
-      if (req.method !== 'POST' || !['/v1/meta', '/v1/intent'].includes(path)) throw fail(404, 'not found');
+      if (req.method !== 'POST' || !['/v1/meta', '/v1/intent', '/v1/play'].includes(path)) throw fail(404, 'not found');
       if (killed()) throw fail(503, 'killed');
       const now = Date.now(), ip = req.socket.remoteAddress, recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
       hits.set(ip, [...recent, now]);
@@ -167,7 +190,7 @@ export function createRelayerServer(o) {
       if (size > MAX_BODY) throw fail(413, 'body too large');
       let body;
       try { body = JSON.parse(raw); } catch { throw fail(400, 'invalid JSON'); }
-      reply(res, 200, await (path === '/v1/intent' ? intent(body) : meta(body)), cors);
+      reply(res, 200, await (path === '/v1/intent' ? intent(body) : path === '/v1/play' ? play(body) : meta(body)), cors);
     } catch (e) {
       if (!e.status) console.error('relayer error:', String(e.message).replace(/https?:\/\/[^ )]+/g, '<url>'));
       reply(res, e.status ?? 500, { error: e.status ? e.message : 'internal error', ...e.extra }, cors);
@@ -184,13 +207,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { mkdirSync } = await import('node:fs');
   const dbPath = env.RELAYER_OUTBOX_DB ?? new URL('../runs/relayer-outbox.sqlite', import.meta.url).pathname;
   mkdirSync(new URL('.', pathToFileURL(dbPath)), { recursive: true });
+  const play = playConfig(dep, env.SEPOLIA_RPC_URL, env.PLAYGROUND_PK); // the public playground agent, once scripts/playground.js ran
   const server = createRelayerServer({
     relayer, chainId, db: openOutbox(dbPath), gate: dep.core.deploy.gate, codeHash: keccak256(await relayer.publicClient.getCode({ address: dep.core.admin.address })),
     accounts: [dep.core.admin.address, dep.spike.account.address, dep.core.slicerAccount.address, dep.core.llmAccount.address],
     origins: (env.WEB_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
     killed: () => Boolean(env.RELAYER_KILL && existsSync(env.RELAYER_KILL)),
-    gasBudget: env.RELAYER_GAS_BUDGET ? BigInt(env.RELAYER_GAS_BUDGET) : undefined, rateLimit: Number(env.RELAYER_RATE ?? 10),
+    gasBudget: env.RELAYER_GAS_BUDGET ? BigInt(env.RELAYER_GAS_BUDGET) : undefined, rateLimit: Number(env.RELAYER_RATE ?? 10), play,
   });
   const host = env.RELAYER_HOST ?? '127.0.0.1'; // 0.0.0.0 only when hosted (App Service), behind WEB_ORIGIN, the rate limit and the gas budget
-  server.listen(Number(env.RELAYER_PORT ?? env.PORT ?? 8787), host, () => console.log(`relayer ${relayer.address} chain ${chainId} on ${host}:${server.address().port}`));
+  server.listen(Number(env.RELAYER_PORT ?? env.PORT ?? 8787), host, () => console.log(`relayer ${relayer.address} chain ${chainId} on ${host}:${server.address().port}${play ? `, playground ${play.cfg.account}` : ''}`));
 }

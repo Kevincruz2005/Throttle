@@ -69,6 +69,17 @@ export function roll({ mandate: m, seat: s, block }) {
   return { W: decay(s.W, m.floor, m.decayBps, s.used === 0n ? n : n - 1n), used: 0n };
 }
 
+/** The seat as the gate will see it on the next trade (lazy epoch roll applied). */
+export function seatView(s) {
+  const { W, used } = roll(s);
+  const n = (s.block.timestamp - s.seat.epochStart) / s.mandate.epoch;
+  return {
+    W, used, strikes: n > 0n ? 0n : s.seat.strikes, strikesMax: s.mandate.strikesMax, suspended: s.seat.suspended,
+    fills: s.seat.fills, agentFaults: s.seat.agentFaults, marketFaults: s.seat.marketFaults,
+    epochEndsAt: s.seat.epochStart + (n + 1n) * s.mandate.epoch, now: s.block.timestamp,
+  };
+}
+
 /** Window value (tUSD units) of `amountIn` of the input token, as the gate values it. */
 export const valueOf = (s, zeroForOne, amountIn) => (zeroForOne ? amountIn : toNumeraire(amountIn, valuationSqrtP(s)));
 
