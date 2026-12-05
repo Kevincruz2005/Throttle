@@ -136,7 +136,7 @@ await check('ERC-8004 reputation from ThrottleAttestor is what the gate lets eac
 });
 await check('mandate 1 ceiling (raised from 1000 to 2000 tUSD only after the 24 h lock)', async () => {
   const { ceiling } = await pub.readContract({ address: gate, abi: gateAbi, functionName: 'mandateOf', args: [mid] });
-  return [ceiling === 1_000_000_000n || ceiling === 2_000_000_000n, `${Number(ceiling) / 1e6} tUSD`];
+  return [ceiling === 2_000_000_000n, `${Number(ceiling) / 1e6} tUSD`];
 });
 
 console.log(`\n${failed ? `${failed} FAILED` : 'all claims hold'} (read from Sepolia, no keys used)`);
