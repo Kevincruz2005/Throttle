@@ -4,15 +4,14 @@
 //   Claude: add the hosted URL as a custom connector, then ask about steady.throttle-kevin.eth.
 // Also usable as a Node function: `export default handler` (req, res).
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createPublicClient, http } from 'viem';
 import { sepolia } from 'viem/chains';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createMcpServer } from './server.js';
+import dep from '../deployments/sepolia.json' with { type: 'json' }; // an import, so the hosted bundle carries it
 
 export const READ_ONLY = ['read_mandate', 'status', 'quote', 'build_intent'];
-const dep = JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8'));
 const pub = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com', { timeout: 30_000 }) });
 
 export default async function handler(req, res) {
