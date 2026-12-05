@@ -22,6 +22,16 @@ npm install && npm run verify
 
 No keys and no `.env`. It reads Sepolia and checks every transaction in [Live proofs](#live-proofs-on-sepolia) against what its row claims (mined or reverted, `Filled`, `Refused` with its reason and fault, `SwapPriced`), then checks live state: `steady.throttle-kevin.eth` resolves to the same key as its ERC-8004 entry, its `throttle.window` record equals the gate's window right now, the suspended `llm` name no longer resolves, each agent's ERC-8004 reputation from `ThrottleAttestor` equals what the gate lets it use, and the fleet policy is published on `mandate-1`.
 
+## Try it in your browser
+
+[Try it](https://throttle-ruddy.vercel.app/#play), with no wallet: a playground agent whose key the relayer holds on purpose, so anyone can make it trade. Each button sends one real `gate.swap` on Sepolia (mandate 4, a 60 s epoch so changes show within a minute):
+
+- **Clean trade:** fills toward its target mix; once its credit reaches the window, the window grows (first live press: 50 → 75 tUSD, [`0x97819aa5…`](https://sepolia.etherscan.io/tx/0x97819aa57f41a95940c0d7075310234c48b2a118610db7dd22d6851fd39b1d94)).
+- **Oversized trade:** more than its window, an agent fault: refused `OVER_WINDOW`, the window halves and a strike is added (75 → 50, [`0xf8c83846…`](https://sepolia.etherscan.io/tx/0xf8c83846e4d2374f3bd9cd25d3e2c7a2a3e12be1091d6330fff967ba9b88647c)).
+- **Price slips past its limit:** the market's fault, simulated with a price limit 1% above the quote: refused `MIN_OUT`, input refunded, no strike, window unchanged ([`0x8237465d…`](https://sepolia.etherscan.io/tx/0x8237465deb275280c1dd65f9cb98893d11a1ecd3bb4cdd8b4ef67e719c0da7cc)).
+
+The relayer never sends the fault that would suspend the agent; strikes reset each epoch. Code: [`relayer/playground.js`](relayer/playground.js), setup [`scripts/playground.js`](scripts/playground.js).
+
 ## Try it in Claude
 
 The MCP endpoint is published in each agent's ENS record (`agent-endpoint[mcp]`): `https://throttle-ruddy.vercel.app/mcp`. It is read-only and holds no keys.
@@ -110,7 +120,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
 | Steady enrolled there with earned trust (S = half its best window) | [`0x4f1c7521…`](https://sepolia.etherscan.io/tx/0x4f1c752176da7dab701eada22f236327a6a1afca9c747fc033fd7af3ec15513e) |
 
-Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`, attestor `0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0`. All addresses and transactions: `deployments/sepolia.json`.
+Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`, attestor `0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0`, playground account `0x93ff42B6C2BC800cD158BF4d0D5B4A5578Eb5802` (mandate 4). All addresses and transactions: `deployments/sepolia.json`.
 
 ## Evidence: adaptive window vs a fixed cap
 
