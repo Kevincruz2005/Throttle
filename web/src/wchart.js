@@ -10,7 +10,7 @@ export const REASON_WORDS = { OVER_WINDOW: 'larger than its window', POOL_NOT_AL
 const KIND_WORDS = { clean: 'Clean trade', agent: "Agent's fault", market: "Market's fault", susp: 'Suspended', change: 'Window changed' };
 // TCP phases, read from the gate's own WindowChanged reasons (WindowMath: grow doubles below S, else adds a step; halve; decay)
 export const PHASE_WORDS = { ss: 'Slow start ×2', ai: 'Additive increase', md: 'Halved ×½', decay: 'Idle decay' };
-const PHASE_LONG = { ss: 'Slow start: below the threshold S the window doubles', ai: 'Additive increase: credit filled the window, so it grew by one step',
+const PHASE_LONG = { ss: 'Slow start: below the threshold S the window doubles', ai: 'Additive increase: credit filled the window, so it grew by up to one step, scaled by trade quality',
   md: "Multiplicative decrease: the agent's own fault halved the window", decay: 'Idle decay: an unused window shrinks toward the floor' };
 /** WindowChanged events of one transaction ({ why, oldW, S }) → its TCP phase, or null (enrol, pause, reinstate, no change). */
 export function phaseOf(wcs) {

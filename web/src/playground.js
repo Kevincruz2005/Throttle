@@ -134,7 +134,7 @@ export function startPlayground(pub, cfg) {
     showSeat(body.after);
     setTimeout(() => rail.classList.remove('live'), 600); // the token leaves so the decisive stop's colour shows
     const words = REASON_WORDS[code] ?? code;
-    const grew = phase === 'ss' ? 'Slow start: below the threshold S, the window doubled' : phase === 'ai' ? 'Additive increase: the window grew by one step' : 'The window went';
+    const grew = phase === 'ss' ? 'Slow start: below the threshold S, the window doubled' : phase === 'ai' ? 'Additive increase: the window grew by up to one step, scaled by trade quality,' : 'The window went';
     if (o.event === 'Filled') result(after > before ? `Filled. ${grew} from ${usd(before)} to ${usd(after)} tUSD.` : `Filled. The window stays at ${usd(after)} tUSD until its credit reaches the window.`, '', 'From the mined receipt.');
     else if (fault === 1 && body.after.suspended) result('Suspended after 3 agent faults this epoch. Only the mandate\'s owner can reinstate it.', 'af', 'From the mined receipt.');
     else if (fault === 1) result(after < before ? `Refused: ${words}. That's the agent's fault: multiplicative decrease halved the window from ${usd(before)} to ${usd(after)} tUSD, and a strike was added (${strikes} of 3).`
