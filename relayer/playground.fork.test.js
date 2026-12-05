@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,7 +30,10 @@ test('playground: clean fills and grows, slipped is a market fault, oversized an
     for (const a of [relayer.address, env.PRINCIPAL_ADDR]) await pub.request({ method: 'anvil_setBalance', params: [a, toHex(10n ** 20n)] });
 
     const pk = generatePrivateKey(), depPath = join(dir, 'sepolia.json'); // fork only: this key never touches Sepolia
-    copyFileSync(new URL('../deployments/sepolia.json', import.meta.url), depPath);
+    // rehearse a fresh setup on the fork even after the live one: drop the live playground steps from the copy
+    const live = JSON.parse(readFileSync(new URL('../deployments/sepolia.json', import.meta.url), 'utf8'));
+    for (const k of Object.keys(live.core)) if (k.startsWith('play_')) delete live.core[k];
+    writeFileSync(depPath, JSON.stringify(live, null, 2));
     const setup = spawnSync('node', ['scripts/playground.js'], { cwd: new URL('../', import.meta.url), encoding: 'utf8',
       env: { ...env, SEPOLIA_RPC_URL: url, DEPLOYMENTS_PATH: depPath, TX_LOG_PATH: join(dir, 'tx-log.md'), PLAYGROUND_ADDR: privateKeyToAddress(pk) } });
     assert.equal(setup.status, 0, setup.stderr.replace(/https?:\/\/[^ )]+/g, '<url>'));
