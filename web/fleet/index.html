@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--shell:head-->
+  <title>Fleet: Throttle</title>
+  <meta name="description" content="Every Throttle agent's live window on one mandate, the fleet policy read from ENS, and the router pool's congestion price.">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<!--shell:nav-->
+<main id="main">
+  <section class="page-head"><div class="wrap">
+    <h1>The fleet.</h1>
+    <p>Every agent's window on one mandate, live from the gate. All agents of a mandate share one fleet capacity; the policy that hires and prunes them is read from ENS.</p>
+  </div></section>
+
+  <section class="page-sec" id="chart" aria-labelledby="chart-h"><div class="wrap stack">
+    <div class="toolbar">
+      <h2 id="chart-h" class="mono" style="font-size:22px;font-weight:500;margin:0;letter-spacing:-.01em" >mandate-1.throttle-kevin.eth</h2>
+      <label>Mandate <select id="msel"></select></label>
+    </div>
+    <div class="kv" id="mkv" aria-live="polite"></div>
+    <div class="meter" style="max-width:640px"><span>Capacity used</span><span class="bar" aria-hidden="true"><i id="mcap" style="width: 0%"></i></span><span id="mcapT">…</span></div>
+    <div class="plate"><div class="chartbox"><canvas id="wchart" role="img" aria-label="Window per agent over time"></canvas></div>
+      <p class="muted" id="cstatus" role="status" style="margin:12px 0 0;font-size:14px">Loading the gate's history…</p></div>
+    <div id="cseats"></div>
+  </div></section>
+
+  <section class="page-sec" id="policy" aria-labelledby="policy-h"><div class="wrap stack">
+    <div><h2 id="policy-h">Fleet policy, from ENS</h2>
+      <p class="intro">The steward reads these decisions from text records on <span id="pname" class="mono"></span>. Edit a record in the ENS app and this table changes.</p></div>
+    <div class="toolbar"><button id="prefresh" type="button">Refresh from ENS</button><span class="muted" id="pstatus" role="status" style="font-size:14px"></span></div>
+    <div class="table"><table id="ptable"><caption>Decisions of the fleet steward (dry run): ✓ keep, ✗ prune, ＋ hire, ⊘ refuse.</caption></table></div>
+  </div></section>
+
+  <section class="page-sec" id="router" aria-labelledby="router-h"><div class="wrap stack">
+    <div><h2 id="router-h">Router pool: the price of congestion</h2>
+      <p class="intro">Mandate 3 trades on a dynamic-fee pool. Swaps that push the price away from its average pay more; clean agents restoring it pay half.</p></div>
+    <div class="plate" id="rtlive" role="status">Reading the hook…</div>
+    <div><h3>Latest priced swaps</h3><ol id="rtevents" class="evlist"></ol></div>
+    <p>Owner actions need a wallet: open the <a href="/console/">Owner console</a>.</p>
+  </div></section>
+</main>
+<!--shell:footer-->
+<script type="module" src="/src/pages/fleet.js"></script>
+</body>
+</html>

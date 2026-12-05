@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--shell:head-->
+  <title>Agents: Throttle</title>
+  <meta name="description" content="Look up a Throttle agent by its ENS name: its live window, status and faults, every record checked against Sepolia.">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<!--shell:nav-->
+<main id="main">
+  <section class="page-head"><div class="wrap">
+    <h1>Look up an agent.</h1>
+    <p>Type an agent's ENS name. Its records are read live through the ENS Universal Resolver, then every claim is checked against the chain, not against the records.</p>
+    <form class="field" id="vform" action="/agents/" method="get" style="margin-top:28px;max-width:760px">
+      <input id="vname" name="name" aria-label="Agent ENS name" spellcheck="false" autocomplete="off" style="height:56px;font-size:17px">
+      <input id="vid" name="agentId" aria-label="ERC-8004 agent id (optional)" placeholder="ERC-8004 id (optional)" inputmode="numeric" style="flex:0 1 200px;height:56px">
+      <button class="primary" type="submit">Check</button>
+    </form>
+    <div class="chips" id="chips"><span class="muted">Try</span></div>
+  </div></section>
+
+  <section class="page-sec" id="list" aria-labelledby="list-h"><div class="wrap">
+    <h2 id="list-h">The fleet on mandate 1</h2>
+    <div class="table"><table><thead><tr><th>Agent</th><th>Status</th><th class="n">Window (tUSD)</th><th class="n">Agent faults</th><th class="n">Market faults</th><th class="n">ERC-8004 id</th></tr></thead><tbody id="listRows"><tr><td colspan="6" class="muted">Reading the gate…</td></tr></tbody></table></div>
+  </div></section>
+
+  <section class="page-sec" id="agent" hidden aria-live="polite"><div class="wrap stack">
+    <div>
+      <div class="agent-head"><h1 id="aName"></h1><span id="aTag"></span><span class="muted" id="aId"></span></div>
+      <p class="muted" id="aNote" hidden style="margin-top:12px"></p>
+      <div class="facts" id="aFacts"></div>
+    </div>
+    <div class="agent-grid">
+      <div class="stack">
+        <div class="plate"><div class="plate-head"><span class="mono muted" id="aChartHead">Window per trade</span><span class="pill" id="aPill" hidden></span></div><div id="aChart"></div>
+          <ul class="legend"><li><span class="sym">●</span>clean trade</li><li><span class="sym af">▼</span>agent's fault</li><li><span class="sym mf">◯</span>market's fault</li><li><span class="hatch-key"></span>suspended</li></ul></div>
+        <div><h3>Checks</h3><div id="aBanner"></div><div class="checkrows" id="aChecks"></div></div>
+      </div>
+      <div class="stack">
+        <div><h3>ENS records</h3><div class="table records"><table><thead><tr><th>Key</th><th>Value</th><th>Source</th></tr></thead><tbody id="aRecords"></tbody></table></div></div>
+        <div id="aFind"></div>
+      </div>
+    </div>
+  </div></section>
+</main>
+<!--shell:footer-->
+<script type="module" src="/src/pages/agents.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--shell:head-->
+  <title>Replay: Throttle</title>
+  <meta name="description" content="Play back every trade, refusal and window change the Throttle gate recorded on Sepolia.">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<!--shell:nav-->
+<main id="main">
+  <section class="page-head"><div class="wrap">
+    <h1>Replay the gate's history.</h1>
+    <p>Every fill, refusal, window change and suspension the gate recorded on Sepolia, played back. The window climbs while an agent behaves and is cut when it faults: TCP's sawtooth. S is the slow-start threshold.</p>
+  </div></section>
+  <section class="page-sec" id="replay"><div class="wrap stack">
+    <div class="plate toolbar" style="position:sticky;top:80px;z-index:4">
+      <label>Mandate <select id="rsel"></select></label>
+      <button id="rplay" type="button" class="primary">Play</button>
+      <label>Position <input id="rpos" type="range" min="0" max="0" value="0"></label>
+      <span class="muted" id="rpos-t" aria-live="polite" style="font-size:14px"></span>
+    </div>
+    <p class="muted" id="rstatus" role="status" style="font-size:14px;margin:0">Loading the gate's history…</p>
+    <div class="plate"><h3>Window and threshold per agent</h3><div class="chartbox"><canvas id="rchart" role="img" aria-label="Window W over time per agent, with S and fault markers"></canvas></div>
+      <ul class="legend"><li>Agents by line: steady solid, slicer dashed, llm dotted</li><li><span class="sym">●</span>clean trade</li><li><span class="sym af">▼</span>agent's fault</li><li><span class="sym mf">◯</span>market's fault</li><li><span class="sym">▨</span>suspended</li></ul></div>
+    <div class="grid2">
+      <div class="plate"><h3>Share of fleet capacity K</h3><div class="chartbox short"><canvas id="rshare" role="img" aria-label="Each agent's window as a percentage of fleet capacity K over time"></canvas></div></div>
+      <div class="plate"><h3>Fairness phase plot</h3><p class="muted" id="rphase-note" style="font-size:14px"></p><div class="chartbox short"><canvas id="rphase" role="img" aria-label="Window of the first agent against the window of the second agent"></canvas></div></div>
+    </div>
+    <div><h3>Events</h3><p class="muted" style="font-size:14px">● clean trade, ▼ agent's fault, ◯ market's fault, ▨ suspended, ▮ window changed. Each row links to its transaction.</p><ol id="revents" class="evlist"></ol></div>
+  </div></section>
+</main>
+<!--shell:footer-->
+<script type="module" src="/src/pages/replay.js"></script>
+</body>
+</html>

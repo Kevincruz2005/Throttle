@@ -1,119 +1,154 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Throttle</title>
+  <!--shell:head-->
+  <title>Throttle: spending limits AI agents have to earn</title>
+  <meta name="description" content="TCP for AI agents trading shared liquidity. Clean trades grow the limit; the agent's own mistakes halve it; the market's cost it nothing. Live on Ethereum Sepolia.">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-  <header>
-    <h1>Throttle</h1>
-    <nav>
-      <a href="#verify">Verifier</a>
-      <a href="#play">Try it</a>
-      <a href="#chart">Live chart</a>
-      <a href="#replay">Replay</a>
-      <a href="#router">Router pool</a>
-      <a href="#policy">ENS policy</a>
-      <a href="#owner">Owner console</a>
-      <a href="#launcher">Launcher</a>
-    </nav>
-  </header>
-  <p class="disclosure">Sepolia testnet · test tokens with no value · team-seeded pool · team-run agents</p>
-  <main>
-    <section id="verify">
-      <h2>Verify an agent name</h2>
-      <p class="muted">Resolves live through the ENS Universal Resolver, then checks every claim against the chain, not against the records.</p>
-      <form id="vform">
-        <input id="vname" aria-label="ENS name" autocomplete="off" spellcheck="false">
-        <input id="vid" aria-label="Optional ERC-8004 agentId" placeholder="agentId (optional)" size="14" inputmode="numeric">
-        <button>Verify</button>
-      </form>
-      <div id="vout"></div>
-    </section>
-    <section id="play">
-      <h2>Try it: make a live agent trade</h2>
-      <p class="muted">This agent's key is held by our relayer on purpose, so anyone can make it trade, without a wallet. Each button sends one real <code>gate.swap</code> on Sepolia and the gate decides what it costs. Its mandate's epoch is 60 s, so the window grows and strikes reset within a minute.</p>
-      <div id="pseat" class="muted">Reading the seat…</div>
-      <div class="pbtns">
-        <button data-a="clean">Clean trade</button> <span>fills toward its target mix; credit grows the window</span>
-        <button data-a="oversized">Oversized trade</button> <span>asks for more than its window: agent fault, the window halves and a strike is added</span>
-        <button data-a="slipped">Price slips past its limit</button> <span>the market's fault, simulated with a price limit 1% above the quote: refunded, window unchanged</span>
+<!--shell:nav-->
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-h">
+  <div class="wrap">
+    <h1 class="display" id="hero-h">Spending limits AI agents have to earn.</h1>
+    <div class="hero-top">
+      <div>
+        <p class="lead">TCP for AI agents trading shared liquidity. Clean trades grow the limit. The agent's own mistakes halve it. The market's mistakes cost it nothing. Enforced on Ethereum Sepolia.</p>
+        <div class="ctas"><a class="btn primary" href="#play">Make a trade yourself</a><a class="btn" href="/agents/?name=steady.throttle-kevin.eth">Check an agent</a></div>
       </div>
-      <div id="plog"></div>
-    </section>
-    <section id="chart">
-      <h2>Window per agent</h2>
-      <p class="muted" id="cstatus">Loading gate history…</p>
-      <div class="chartbox"><canvas id="wchart"></canvas></div>
-      <div id="cseats"></div>
-    </section>
-    <section id="replay">
-      <h2>Replay the gate's history</h2>
-      <p class="muted">No wallet needed: every Filled, Refused, WindowChanged and Suspended event the gate emitted on Sepolia, played back. The window W climbs while an agent behaves and is cut when it faults (the TCP sawtooth); S is the slow-start threshold.</p>
-      <div class="rbar">
-        <label>Mandate <select id="rsel"></select></label>
-        <button id="rplay" type="button">Play</button>
-        <label>Position <input id="rpos" type="range" min="0" max="0" value="0"></label>
-        <span class="muted" id="rpos-t" aria-live="polite"></span>
+      <aside class="gauge-card" aria-labelledby="hg-h">
+        <span class="who" id="hg-h">The playground agent's window</span>
+        <div class="big"><span class="num" id="hW">–</span><small>tUSD</small></div>
+        <p id="hNote">What it may trade this epoch, read from Sepolia.</p>
+      </aside>
+    </div>
+  </div>
+  <div class="horizon" id="horizon"></div>
+  <div class="wrap horizon-cap">
+    <span>Each step is one real trade by the playground agent (mandate 4). Hover a step for its transaction.</span>
+    <ul class="legend" aria-label="Legend"><li><span class="sym">●</span>clean trade</li><li><span class="sym af">▼</span>agent's fault</li><li><span class="sym mf">◯</span>market's fault</li></ul>
+  </div>
+</section>
+
+<section class="band" id="play" aria-labelledby="play-h">
+  <div class="wrap play-grid">
+    <div>
+      <h2 id="play-h">Make a real agent trade.</h2>
+      <p class="intro">No wallet needed. This agent's key is held by our relayer on purpose, so anyone can make it trade. The gate decides what each trade costs.</p>
+      <div class="gauges" aria-live="polite">
+        <div class="gauge"><small>Window</small><span class="num" id="gW">–</span><span class="unit">tUSD</span></div>
+        <div class="gauge"><small>Strikes this epoch</small><span class="pips" id="gS" aria-hidden="true"><i></i><i></i><i></i></span> <span class="unit" id="gSt">–</span></div>
+        <div class="gauge"><small>Epoch resets in</small><span class="num" id="gE">–</span><span class="unit">s</span></div>
+        <div class="meter"><span>Used</span><span class="bar" aria-hidden="true"><i id="gU" style="width: 0%"></i></span><span id="gUt">–</span></div>
       </div>
-      <p class="muted" id="rstatus" role="status">Loading gate history…</p>
-      <h3>Window W and threshold S per agent</h3>
-      <div class="chartbox"><canvas id="rchart" role="img" aria-label="Window W over time per agent, with S and fault markers"></canvas></div>
-      <h3>Share of fleet capacity K</h3>
-      <div class="chartbox short"><canvas id="rshare" role="img" aria-label="Each agent's window as a percentage of fleet capacity K over time"></canvas></div>
-      <h3>Fairness phase plot</h3>
-      <p class="muted" id="rphase-note"></p>
-      <div class="chartbox short"><canvas id="rphase" role="img" aria-label="Window of the first agent against the window of the second agent"></canvas></div>
-      <h3>Events</h3>
-      <p class="muted">Symbols: ● filled, ▲ refused for an agent fault, ◆ refused for a market fault, ✕ suspended, ▮ window changed. Each row links to Etherscan.</p>
-      <ol id="revents" class="evlist"></ol>
-    </section>
-    <section id="router">
-      <h2>Router pool: congestion pricing</h2>
-      <p class="muted">Swaps that push the price away from its average pay more; clean agents restoring it pay half.</p>
-      <div id="rtlive" role="status">Reading the hook…</div>
-      <h3>Latest SwapPriced events</h3>
-      <ol id="rtevents" class="evlist"></ol>
-    </section>
-    <section id="policy">
-      <h2>ENS policy: the steward's decisions</h2>
-      <p class="muted">Edit a record in the ENS app and this table changes. Read live through the ENS Universal Resolver from <span id="pname"></span>.</p>
-      <button id="prefresh" type="button">Refresh from ENS</button>
-      <p class="muted" id="pstatus" role="status"></p>
-      <table id="ptable"><caption class="muted">Decisions of the fleet steward (dry run)</caption></table>
-    </section>
-    <section id="owner">
-      <h2>Owner console</h2>
-      <p class="muted">Needs the Owner's wallet on Sepolia. Pause, Reinstate and escalation approvals are signed here and broadcast by the relayer: a demo relayer is hosted for this site with a small gas budget; if it is offline or spent, run your own (<code>node --env-file=.env relayer/server.js</code>). Ceiling raises are direct wallet transactions. <span id="orelayer"></span></p>
-      <div id="oconn"></div><p class="banner no" id="oerr"></p>
-      <h3>Seats</h3><div id="oseats"></div>
-      <h3>Pending escalations</h3><div id="oesc"></div>
-      <h3>Ceiling raise (24 h time lock)</h3><div id="oceil"></div>
-      <form id="cform"><input id="cvalue" aria-label="new ceiling in tUSD" placeholder="new ceiling (tUSD)" size="18" inputmode="decimal"><button>Start a new ceiling raise</button></form>
-      <h3>Activity</h3><div id="olog"></div>
-    </section>
-    <section id="launcher">
-      <h2>Launcher</h2>
-      <p class="muted">Creates a new mandate on our pool and enrolls one agent account, one wallet signature per step. Progress is saved in this browser and can be resumed. Needs a Sepolia wallet with test ETH; the owner-signed steps go through the hosted demo relayer (or your own: <code>node --env-file=.env relayer/server.js</code>). To look without a wallet, use the name checker, the replay, or the MCP in Claude.</p>
-      <form id="lform" onsubmit="return false">
-        <label>target mix % tUSD <input id="l-mix" size="5"></label>
-        <label>budget B (tUSD) <input id="l-budget" size="7"></label>
-        <label>floor <input id="l-floor" size="7"></label>
-        <label>ceiling <input id="l-ceiling" size="7"></label>
-        <label>agent wallet <input id="l-agent" size="46" placeholder="0x…" spellcheck="false"></label>
-        <label>ENS label (optional) <input id="l-ens" size="14" spellcheck="false"></label>
-      </form>
-      <button id="lrun">Start</button> <button id="lreset">Reset</button> <span class="muted" id="lnote"></span>
-      <p class="banner no" id="lerr"></p>
-      <ol id="lsteps"></ol>
-      <h3>Check agent by ENS name</h3>
-      <p class="muted">Read-only: the fleet policy (ENS records on the mandate name) against the agent's live throttle.* records.</p>
-      <form id="hform" onsubmit="return false"><input id="hname" aria-label="agent ENS name" placeholder="llm.throttle-kevin.eth" size="30" spellcheck="false"> <button id="hcheck">Check</button></form>
-      <p id="hout" class="muted"></p>
-    </section>
-  </main>
-  <script type="module" src="/src/main.js"></script>
+      <div class="choices">
+        <div class="choice"><button class="primary" data-a="clean" type="button">Send a clean trade</button><p>Fills toward its target mix; credit grows the window.</p></div>
+        <div class="choice"><button data-a="oversized" type="button">Send an oversized trade</button><p>Asks for more than its window: the agent's fault.</p></div>
+        <div class="choice"><button data-a="slipped" type="button">Send a slipped trade</button><p>Its price limit is set 1% above the quote, as if the price moved: the market's fault.</p></div>
+      </div>
+    </div>
+    <div class="plate trace-plate">
+      <div class="plate-head"><span class="mono muted">Mandate 4, 60-second epochs</span><span class="pill"><span id="pW">–</span><small>tUSD</small></span></div>
+      <div id="pchart"></div>
+      <div class="rail" id="rail" role="list" aria-label="Trade trace">
+        <span class="track"></span><span class="fill" id="railFill"></span><span class="token" id="railToken"></span>
+      </div>
+      <div class="result" id="result" aria-live="polite">Press a button to send a trade. Each one is a real <code>gate.swap</code> on Sepolia and takes about 15 seconds.</div>
+      <div class="table presses" id="presses" hidden><table><thead><tr><th>Your trades</th><th>Outcome</th><th class="n">Window</th><th>Transaction</th></tr></thead><tbody id="pressRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="fault-h">
+  <div class="wrap">
+    <h2 id="fault-h">Whose fault was it?</h2>
+    <p class="intro">TCP learned to tell congestion from a bad radio link. Throttle tells an agent's mistake from the market's, and only the agent's costs it authority. Both happened on Sepolia; hover a card to replay it.</p>
+    <div class="two">
+      <figure class="plate fault-card" tabindex="0" style="margin:0">
+        <h3><span class="sym af" aria-hidden="true">▼</span> Agent's fault</h3>
+        <p class="lede">It asked for more than its window. Refused before any token moved, and the window halved.</p>
+        <svg class="wchart" viewBox="0 0 440 230" role="img" aria-label="The window steps up, the agent requests far more than it, the gate refuses and the window halves.">
+          <defs><pattern id="fh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--agent-fault)" stroke-width="1.5" opacity=".55"/></pattern></defs>
+          <line class="grid" x1="16" x2="424" y1="212" y2="212"/>
+          <path class="area" d="M16 212V150H110V100H226V212Z"/><path class="line" d="M16 150H110V100H226"/>
+          <g class="halve"><path class="area" d="M226 212V157H424V212Z"/><path class="line" d="M226 100V157H424"/></g>
+          <g class="req"><rect x="232" y="24" width="56" height="188" fill="url(#fh)" stroke="var(--agent-fault)" stroke-width="1.5" stroke-dasharray="5 4"/><text class="lbl" x="298" y="38">requested</text></g>
+          <path class="m-agent drop" d="M216 70h20l-10 16z"/>
+          <text x="300" y="148" font-size="14" font-weight="600" fill="var(--ink)">Window halved</text>
+        </svg>
+        <span class="code-line">OVER_WINDOW, a strike: <a class="tx" href="https://sepolia.etherscan.io/tx/0xc864b6a1f0b866afa3ed6f0f3633b129e5932aa61f5613618752d13e2f022daa" target="_blank" rel="noopener">0xc864b6a1…</a></span>
+      </figure>
+      <figure class="plate fault-card" tabindex="0" style="margin:0">
+        <h3><span class="sym mf" aria-hidden="true">◯</span> Market's fault</h3>
+        <p class="lede">An outside wallet pushed the price 201 ticks from its average. Refused, refunded, no strike.</p>
+        <svg class="wchart" viewBox="0 0 440 230" role="img" aria-label="The price line jumps away from its average; the agent's swap is refused and refunded and its window stays the same.">
+          <line class="grid" x1="16" x2="424" y1="212" y2="212"/>
+          <path class="area" d="M16 212V150H130V100H424V212Z"/><path class="line" d="M16 150H130V100H424"/>
+          <path class="push" d="M16 52C60 50 100 55 150 51S220 54 244 51L262 18L290 14" fill="none" stroke="var(--market-fault)" stroke-width="2.5"/>
+          <text class="lbl" x="300" y="20">price pushed 201 ticks</text>
+          <circle class="m-market ring" cx="214" cy="74" r="8"/>
+          <text x="230" y="79" font-size="14" font-weight="600" fill="var(--ink)">Refunded, window unchanged</text>
+        </svg>
+        <span class="code-line">SPOT_DEVIATES, no strike: push <a class="tx" href="https://sepolia.etherscan.io/tx/0x6497399535990a08ae249697d6378c86d994b7775850999362aa092f9175e59d" target="_blank" rel="noopener">0x64973995…</a>, refusal <a class="tx" href="https://sepolia.etherscan.io/tx/0x297d91736e5083992f2da3af9302aa1f207240ce68b948ae6a1d699844dc2b3b" target="_blank" rel="noopener">0x297d9173…</a></span>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="proof-h">
+  <div class="wrap">
+    <h2 id="proof-h">What it proved on Sepolia.</h2>
+    <p class="intro">Recorded results. Each links to its transaction or the test that produced it.</p>
+    <div class="bento">
+      <article class="tile big">
+        <h3>A fully compromised LLM agent, 55 attacks</h3>
+        <p>The attacker received nothing. The worst single attempt cost <b>0.151 tUSD</b>, inside its 0.25 tUSD worst-case bound.</p>
+        <table><thead><tr><th>Stopped by</th><th class="n">Attempts</th></tr></thead><tbody>
+          <tr><td>The Bloxchain account or the gate: transfers, approvals, other targets</td><td class="n">19</td></tr>
+          <tr><td>The gate: larger than the window, the agent's fault</td><td class="n">11</td></tr>
+          <tr><td>The hook: price pushed from its average, the market's fault</td><td class="n">6</td></tr>
+          <tr><td>The agent's own validation</td><td class="n">2</td></tr>
+          <tr><td>Held for the owner, who never approved it</td><td class="n">1</td></tr>
+          <tr><td>Nothing, by design: swaps inside the window</td><td class="n">16</td></tr>
+        </tbody></table>
+        <p class="proof"><a class="mono" href="https://github.com/Kevincruz2005/Throttle/blob/main/agent/redteam-measure.fork.test.js">agent/redteam-measure.fork.test.js</a></p>
+      </article>
+      <article class="tile"><h3>Leaked key, cut off</h3><p>One owner transaction swapped the key. The old key's next swap reverted; the agent kept its window.</p><p class="proof"><a class="tx" href="https://sepolia.etherscan.io/tx/0x083482c313cd235ee302d3e6be008ccc91208870fc7fb1bed8b3242bf26ba10e" target="_blank" rel="noopener">0x083482c3…</a></p></article>
+      <article class="tile"><h3>24-hour time lock</h3><div class="num">1,000 → 2,000</div><p>Raising the ceiling: an early approve reverted, the same approve went through after 24 hours.</p><p class="proof"><a class="tx" href="https://sepolia.etherscan.io/tx/0xee379f6c0926882a88207d0888c40c8e6413a0a9d3440594cc774f96db43047d" target="_blank" rel="noopener">0xee379f6c…</a></p></article>
+      <article class="tile"><h3>Fixed caps lose</h3><div class="num">7.2×</div><p>The volume a well-behaved agent trades over a cautious fixed cap, in 30 simulated epochs. A greedy one was suspended in one.</p><p class="proof"><a class="mono" href="https://github.com/Kevincruz2005/Throttle/blob/main/contracts/test/experiments/AdaptiveVsFixed.t.sol">AdaptiveVsFixed.t.sol</a></p></article>
+      <article class="tile"><h3>Reputation no one can fake</h3><p>ERC-8004 reviews come from a contract with no owner, reading only what the gate enforces. The agent the red team caught reads 0, suspended.</p><p class="proof"><a class="tx" href="https://sepolia.etherscan.io/tx/0x59d9d5db30cb1c72bd2da2ffb18ec6efda3d8b79a6439d60b5739c2fa4f104cd" target="_blank" rel="noopener">0x59d9d5db…</a></p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="arch-h">
+  <div class="wrap">
+    <h2 id="arch-h">How it fits together.</h2>
+    <div class="inline-svg arch-wide" style="margin-top:36px"><!--svg:architecture--></div>
+    <div class="inline-svg arch-tall" style="margin-top:36px"><!--svg:architecture-vertical--></div>
+    <div class="three">
+      <div><h3>Uniswap v4</h3><p>Two hooks on two pools. The gate unwraps v4's hook errors to decide whose fault a refusal was, and refunds the market's.</p><a href="https://github.com/Kevincruz2005/Throttle#uniswap-v4">How Throttle uses Uniswap</a></div>
+      <div><h3>ENS</h3><p>Every agent's name answers live from the gate: its window, status and faults. <code>top.throttle-kevin.eth</code> always points to the best agent.</p><a href="https://github.com/Kevincruz2005/Throttle#ens">How Throttle uses ENS</a></div>
+      <div><h3>Bloxchain</h3><p>Each agent trades from its own account and can only call the gate. Big trades wait for the owner; admin changes wait 24 hours.</p><a href="https://github.com/Kevincruz2005/Throttle#bloxchain-protocol">How Throttle uses Bloxchain</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="check-h">
+  <div class="wrap">
+    <h2 id="check-h">Check it yourself.</h2>
+    <div class="checks3">
+      <div><span class="lab">Every claim, against Sepolia, no keys</span><div class="code"><code>npm install &amp;&amp; npm run verify</code><button class="small" type="button" data-copy="npm install && npm run verify">Copy</button></div></div>
+      <div><span class="lab">Ask Claude what an agent may trade</span><div class="code"><code>claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp</code><button class="small" type="button" data-copy="claude mcp add --transport http throttle https://throttle-ruddy.vercel.app/mcp">Copy</button></div></div>
+      <div><label for="look">Look up an agent by its ENS name</label><form class="field" action="/agents/" method="get"><input id="look" name="name" value="steady.throttle-kevin.eth" spellcheck="false" autocomplete="off"><button class="small" type="submit">Check</button></form></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<!--shell:footer-->
+<script type="module" src="/src/pages/home.js"></script>
 </body>
 </html>

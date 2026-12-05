@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--shell:head-->
+  <title>Owner console: Throttle</title>
+  <meta name="description" content="The mandate owner's console: pause and reinstate agents, approve or cancel held trades, raise the ceiling, launch a mandate.">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<!--shell:nav-->
+<main id="main">
+  <section class="page-head"><div class="wrap">
+    <h1>Owner console.</h1>
+    <p>For the mandate's owner, with a Sepolia wallet. Pause, Reinstate and approvals of held trades are signed here and broadcast by a demo relayer we host with a small gas budget; if it is offline or spent, run your own with <code>node --env-file=.env relayer/server.js</code>. Ceiling raises are direct wallet transactions. To look around without a wallet, use the <a href="/agents/">name checker</a> or the <a href="/replay/">replay</a>.</p>
+  </div></section>
+  <section class="page-sec"><div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Console">
+      <button role="tab" class="bare" id="t-owner" aria-controls="owner" aria-selected="true" type="button">Owner</button>
+      <button role="tab" class="bare" id="t-launcher" aria-controls="launcher" aria-selected="false" type="button" tabindex="-1">Launch a mandate</button>
+    </div>
+
+    <div role="tabpanel" id="owner" aria-labelledby="t-owner" class="stack">
+      <div class="plate walletbar"><div id="oconn"></div><span class="muted" id="orelayer" style="font-size:14px"></span></div>
+      <p class="banner no" id="oerr"></p>
+      <div class="grid2">
+        <div><h3>Seats</h3><div id="oseats"></div></div>
+        <div><h3>Held trades</h3><div id="oesc"></div></div>
+      </div>
+      <div class="plate stack" style="gap:14px"><h3 style="margin:0">Ceiling raise, behind a 24-hour time lock</h3><div id="oceil"></div>
+        <form id="cform" class="field"><input id="cvalue" aria-label="New ceiling in tUSD" placeholder="New ceiling (tUSD)" inputmode="decimal" style="flex:0 1 240px"><button type="submit">Start a new ceiling raise</button></form></div>
+      <div><h3>Activity</h3><div id="olog"></div></div>
+    </div>
+
+    <div role="tabpanel" id="launcher" aria-labelledby="t-launcher" class="stack" hidden>
+      <p class="intro" style="margin:0">Creates a new mandate on our pool and enrolls one agent account, one wallet signature per step. Progress is saved in this browser and can be resumed. Needs a Sepolia wallet with test ETH; the owner-signed steps go through the hosted demo relayer.</p>
+      <form id="lform" onsubmit="return false">
+        <label>Target mix, % tUSD <input id="l-mix"></label>
+        <label>Budget per epoch, tUSD <input id="l-budget"></label>
+        <label>Floor, tUSD <input id="l-floor"></label>
+        <label>Ceiling, tUSD <input id="l-ceiling"></label>
+        <label>Agent wallet <input id="l-agent" placeholder="0x…" spellcheck="false"></label>
+        <label>ENS label (optional) <input id="l-ens" spellcheck="false"></label>
+      </form>
+      <div class="toolbar"><button id="lrun" class="primary" type="button">Start</button><button id="lreset" type="button">Reset</button><span class="muted" id="lnote" style="font-size:14px"></span></div>
+      <p class="banner no" id="lerr"></p>
+      <ol id="lsteps"></ol>
+      <div class="plate stack" style="gap:12px"><h3 style="margin:0">Check an agent before hiring it</h3>
+        <p class="muted" style="margin:0">Read-only: the fleet policy (ENS records on the mandate name) against the agent's live <code>throttle.*</code> records.</p>
+        <form id="hform" class="field" onsubmit="return false"><input id="hname" aria-label="Agent ENS name" placeholder="llm.throttle-kevin.eth" spellcheck="false"><button id="hcheck" type="submit">Check</button></form>
+        <p id="hout" class="muted" style="margin:0"></p></div>
+    </div>
+  </div></section>
+</main>
+<!--shell:footer-->
+<script type="module" src="/src/pages/console.js"></script>
+</body>
+</html>
