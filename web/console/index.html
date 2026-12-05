@@ -10,8 +10,12 @@
 <!--shell:nav-->
 <main id="main">
   <section class="page-head"><div class="wrap">
+    <div class="console-head"><div>
     <h1>Owner console.</h1>
     <p>For the mandate's owner, with a Sepolia wallet. Pause, Reinstate and approvals of held trades are signed here and broadcast by a demo relayer we host with a small gas budget; if it is offline or spent, run your own with <code>node --env-file=.env relayer/server.js</code>. Ceiling raises are direct wallet transactions. To look around without a wallet, use the <a href="/agents/">name checker</a> or the <a href="/replay/">replay</a>.</p>
+    </div>
+    <aside class="walletcard" aria-label="Wallet"><div id="oconn" aria-live="polite"></div><span id="orelayer"></span></aside>
+    </div>
   </div></section>
   <section class="page-sec"><div class="wrap">
     <div class="tabs" role="tablist" aria-label="Console">
@@ -20,7 +24,6 @@
     </div>
 
     <div role="tabpanel" id="owner" aria-labelledby="t-owner" class="stack">
-      <div class="plate walletbar"><div id="oconn"></div><span class="muted" id="orelayer" style="font-size:14px"></span></div>
       <p class="banner no" id="oerr"></p>
       <div class="grid2">
         <div><h3>Seats</h3><div id="oseats"></div></div>

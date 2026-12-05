@@ -23,7 +23,7 @@ export function startOwner(pub, cfg, wallet) {
   wallet.on(() => {
     const box = $('oconn'), btn = el('button', '', wallet.address ? 'Reconnect' : 'Connect wallet');
     btn.onclick = () => wallet.connect().catch((e) => { wallet.note = errText(e); wallet.listeners.forEach((f) => f(wallet)); });
-    box.replaceChildren(el('div', `banner ${wallet.isOwner && wallet.chainOk ? 'ok' : 'no'}`, wallet.note), btn);
+    box.replaceChildren(el('p', `wstate${wallet.isOwner && wallet.chainOk ? ' ok' : ''}`, wallet.note), btn);
     if (wallet.address && !wallet.chainOk) { const s = el('button', '', 'Switch to Sepolia'); s.onclick = () => wallet.switchChain(); box.append(' ', s); }
     render();
   });
