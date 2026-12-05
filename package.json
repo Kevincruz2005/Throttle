@@ -16,7 +16,7 @@
   "scripts": {
     "verify": "node scripts/verify.js",
     "build:contracts": "cd contracts && forge build",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "test:contracts": "cd contracts && forge test"
   },
   "dependencies": {
