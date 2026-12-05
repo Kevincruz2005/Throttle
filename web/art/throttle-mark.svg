@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t"><title id="t">Throttle</title>
+<path d="M8 41H20V31H30V18H39V36H47V27H56V54H8Z" fill="#FFC83D"/>
+<path d="M8 41H20V31H30V18H39V36H47V27H56" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="miter" stroke-linecap="square"/>
+<path d="M8 54H56" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>
+</svg>

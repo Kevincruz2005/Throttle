@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" role="img" aria-labelledby="t d"><title id="t">How Throttle fits together</title>
+<desc id="d">An AI agent signs a request; its Bloxchain account only allows gate.swap; the relayer pays gas; ThrottleGate checks the window and swaps on a Uniswap v4 pool whose ThrottleHook checks the price; ThrottleResolver publishes the gate's live state on ENS for anyone to read.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="var(--ink,#141A26)" stroke-width="1.6" stroke-linejoin="round"/></marker></defs>
+<g font-family="Archivo, system-ui, sans-serif" fill="var(--ink,#141A26)">
+<g><rect x="24" y="150" width="200" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="44" y="188" font-size="18" font-weight="700">AI agent</text><text x="44" y="214" font-size="14" fill="var(--ink-muted,#586273)">LLM or rule-based;</text><text x="44" y="232" font-size="14" fill="var(--ink-muted,#586273)">signs, pays no gas</text></g>
+<g><rect x="284" y="150" width="220" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="304" y="188" font-size="18" font-weight="700">Bloxchain account</text><text x="304" y="214" font-size="14" fill="var(--ink-muted,#586273)">the agent's key may only</text><text x="304" y="232" font-size="14" font-family="JetBrains Mono, ui-monospace, monospace">call gate.swap</text></g>
+<g><rect x="564" y="140" width="236" height="116" rx="12" fill="var(--earned-area,#FFE9A8)" stroke="var(--ink,#141A26)" stroke-width="3"/>
+<text x="586" y="182" font-size="20" font-weight="800" style="font-stretch:112%">ThrottleGate</text><text x="586" y="208" font-size="14">windows, strikes,</text><text x="586" y="226" font-size="14">whose fault it was</text></g>
+<g><rect x="860" y="150" width="236" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="880" y="188" font-size="18" font-weight="700">Uniswap v4 pool</text><text x="880" y="214" font-size="14" fill="var(--ink-muted,#586273)">+ ThrottleHook: TWAP</text><text x="880" y="232" font-size="14" fill="var(--ink-muted,#586273)">and price impact</text></g>
+<path d="M224 198H278" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M504 198H558" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M800 198H854" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
+<g><rect x="284" y="24" width="220" height="68" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="304" y="54" font-size="16" font-weight="700">Relayer</text><text x="304" y="76" font-size="14" fill="var(--ink-muted,#586273)">broadcasts, pays gas</text></g>
+<path d="M394 92V144" stroke="var(--ink,#141A26)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<g><rect x="564" y="24" width="236" height="68" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="584" y="54" font-size="16" font-weight="700">Principal (Owner)</text><text x="584" y="76" font-size="14" fill="var(--ink-muted,#586273)">sets limits, approves held</text></g>
+<path d="M682 92V134" stroke="var(--ink,#141A26)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<g><rect x="564" y="316" width="236" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="584" y="352" font-size="18" font-weight="700">ENS: ThrottleResolver</text><text x="584" y="378" font-size="14" fill="var(--ink-muted,#586273)">live window, status,</text><text x="584" y="396" font-size="14" fill="var(--ink-muted,#586273)">faults, worst-case loss</text></g>
+<path d="M682 256V310" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
+<g><rect x="860" y="316" width="236" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<text x="880" y="352" font-size="18" font-weight="700">Anyone</text><text x="880" y="378" font-size="14" fill="var(--ink-muted,#586273)">site, Claude via MCP,</text><text x="880" y="396" font-size="14" fill="var(--ink-muted,#586273)">ERC-8004 reputation</text></g>
+<path d="M800 364H854" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
+</g></svg>

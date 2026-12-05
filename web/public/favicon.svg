@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Throttle</title>
+<rect x="2" y="2" width="60" height="60" rx="14" fill="#F3F4EF" stroke="#141A26" stroke-width="3"/>
+<path d="M11 40H21V31H30V19H38V35H45V27H53V51H11Z" fill="#FFC83D"/>
+<path d="M11 40H21V31H30V19H38V35H45V27H53" fill="none" stroke="#141A26" stroke-width="4" stroke-linecap="square"/>
+<path d="M11 51H53" stroke="#141A26" stroke-width="2.5" stroke-linecap="square"/>
+</svg>

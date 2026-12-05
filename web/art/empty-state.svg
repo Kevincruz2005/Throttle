@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" role="img" aria-labelledby="t d"><title id="t">No trades yet</title><desc id="d">A flat window at the floor, with dashed steps showing where clean trades would take it.</desc>
+<rect x="1" y="1" width="318" height="118" rx="16" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
+<path d="M24 96H296" stroke="var(--hairline,#D9DCD3)" stroke-width="1"/>
+<path d="M24 82H140V96H24Z" fill="var(--earned-area,#FFE9A8)"/>
+<path d="M24 82H140" fill="none" stroke="var(--ink,#141A26)" stroke-width="2.5"/>
+<path d="M140 82H180V66H220V50H260V34H296" fill="none" stroke="var(--ink-muted,#586273)" stroke-width="1.5" stroke-dasharray="4 5"/>
+<circle cx="140" cy="82" r="5" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="2"/>
+</svg>
