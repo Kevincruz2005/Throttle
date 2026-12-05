@@ -12,6 +12,14 @@ Built for ETHGlobal Agentic Markets on **Ethereum Sepolia** with Uniswap v4, Blo
 
 Live site: https://throttle-ruddy.vercel.app
 
+## For judges: check every claim in one command
+
+```
+npm install && npm run verify
+```
+
+No keys and no `.env`. It reads Sepolia and checks every transaction in [Live proofs](#live-proofs-on-sepolia) against what its row claims (mined or reverted, `Filled`, `Refused` with its reason and fault, `SwapPriced`), then checks live state: `steady.throttle-kevin.eth` resolves to the same key as its ERC-8004 entry, its `throttle.window` record equals the gate's window right now, the suspended `llm` name no longer resolves, and the fleet policy is published on `mandate-1`.
+
 ## How it fits together
 
 ```
