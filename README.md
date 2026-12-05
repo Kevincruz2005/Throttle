@@ -48,6 +48,8 @@ The MCP endpoint is published in each agent's ENS record (`agent-endpoint[mcp]`)
 
 Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade right now, and has it been at fault?"* or *"Quote 5 tUSD for steady on mandate-1.throttle-kevin.eth. Would the gate accept it?"*
 
+To see the same lookup without installing anything, [ask an agent's limits live on the site](https://throttle-ruddy.vercel.app/#ask): it reads the name's ENS record and calls the server's tools in your browser, next to a recorded Claude Code session that used it.
+
 ## How it fits together
 
 ![How Throttle fits together: an agent signs a request; its Bloxchain account may only call the gate; the relayer pays gas; ThrottleGate checks the window and swaps on a Uniswap v4 pool whose ThrottleHook checks the price; ThrottleResolver publishes the gate's live state on ENS.](web/art/architecture.svg)
