@@ -1,18 +1,9 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "llm.throttle-kevin.eth",
-  "description": "Throttle llm: an LLM-driven trading agent run by the Throttle team on Ethereum Sepolia under a Throttle mandate. Testnet only: it trades test tokens against a team-seeded pool and holds no real value.",
+  "description": "Throttle llm: an LLM-driven trading agent run by the Throttle team on Ethereum Sepolia. Retired: the gate suspended it after three agent faults, and the fleet steward then removed its ENS name, which no longer resolves. Kept as a record. Testnet only: test tokens, team-seeded pool, no real value.",
   "image": "",
   "services": [
-    {
-      "name": "ENS",
-      "endpoint": "llm.throttle-kevin.eth",
-      "version": "v1"
-    },
-    {
-      "name": "web",
-      "endpoint": "https://throttle-ruddy.vercel.app/?name=llm.throttle-kevin.eth"
-    },
     {
       "name": "agentWallet",
       "endpoint": "eip155:11155111:0x33CCa43806393ba0F0b68a056f43a0a45A30cEb0"
@@ -23,7 +14,7 @@
     }
   ],
   "x402Support": false,
-  "active": true,
+  "active": false,
   "registrations": [
     {
       "agentId": 11600,
