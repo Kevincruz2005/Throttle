@@ -63,6 +63,21 @@ export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787'
   const { gate, hook, tUSD, tWETH, poolId } = dep.core.deploy;
   const text = (name, key) => getEnsText(pub, { name, key, universalResolverAddress: UR }).catch(() => null);
   const read = (functionName, args, abi = gateAbi) => pub.readContract({ address: gate, abi, functionName, args });
+  const IDENTITY = '0x8004A818BFB912233c491871b3d84c89A494BD9e', REPUTATION = '0x8004B663056A597Dffe9eCcC1965A193B7388713', attestor = dep.core.attestor_deploy?.address;
+  const erc8004Abi = parseAbi(['function getAgentWallet(uint256) view returns (address)', 'function getLastIndex(uint256, address) view returns (uint64)',
+    'function readFeedback(uint256, address, uint64) view returns (int128 value, uint8 valueDecimals, string tag1, string tag2, bool isRevoked)']);
+  /** The latest ERC-8004 review by ThrottleAttestor of the fleet agent whose registry agentWallet is `wallet`; null if none. */
+  async function reviewOf(wallet) {
+    if (!attestor) return null;
+    const ids = Object.entries(dep.core).filter(([k]) => /^erc8004_[a-z0-9-]+$/.test(k)).map(([, v]) => BigInt(v.agentId));
+    const wallets = await Promise.all(ids.map((id) => pub.readContract({ address: IDENTITY, abi: erc8004Abi, functionName: 'getAgentWallet', args: [id] }).catch(() => null)));
+    const agentId = ids[wallets.findIndex((w) => same(w, wallet))];
+    if (agentId === undefined) return null;
+    const n = await pub.readContract({ address: REPUTATION, abi: erc8004Abi, functionName: 'getLastIndex', args: [agentId, attestor] });
+    if (!n) return null;
+    const [value, decimals, , status] = await pub.readContract({ address: REPUTATION, abi: erc8004Abi, functionName: 'readFeedback', args: [agentId, attestor, n] });
+    return { agentId, reviewer: attestor, reviews: n, latest: { window: value, decimals, status } };
+  }
 
   async function resolve(name) {
     const raw = await text(name, 'agent-context');
@@ -103,14 +118,16 @@ export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787'
     async status({ ens: name }) {
       const r = await agentOf(name), s = await stateOf(r);
       const { W, used } = roll(s), seat = s.seat;
-      const [live, worstCaseLoss] = await Promise.all([Promise.all(AGENT_KEYS.map((k) => text(name, `throttle.${k}`))),
-        read('worstCaseLoss', [BigInt(r.mandateId), r.context.account], parseAbi(['function worstCaseLoss(uint256 id, address account) view returns (uint256)']))]);
+      const [live, worstCaseLoss, erc8004Reputation] = await Promise.all([Promise.all(AGENT_KEYS.map((k) => text(name, `throttle.${k}`))),
+        read('worstCaseLoss', [BigInt(r.mandateId), r.context.account], parseAbi(['function worstCaseLoss(uint256 id, address account) view returns (uint256)'])),
+        reviewOf(r.addr)]);
       return {
         name, account: r.context.account, agentWallet: r.addr, mandateId: r.mandateId,
         fromChain: { active: seat.active, consent: s.consent, suspended: seat.suspended, W, storedW: seat.W, S: seat.S, used, available: W - used, strikes: seat.strikes, fills: seat.fills, agentFaults: seat.agentFaults, marketFaults: seat.marketFaults,
           worstCaseLoss, balances: { tUSD: s.balances.b0, tWETH: s.balances.b1 }, block: s.block },
         fromEns: Object.fromEntries(AGENT_KEYS.map((k, i) => [`throttle.${k}`, live[i]])),
-        note: 'W and used are after the gate\'s lazy epoch roll at the latest block (what the next trade is checked against); storedW is gate.seatOf as stored, which ENS throttle.window shows until the next trade or poke rolls the epoch.',
+        erc8004Reputation,
+        note: 'W and used are after the gate\'s lazy epoch roll at the latest block (what the next trade is checked against); storedW is gate.seatOf as stored, which ENS throttle.window shows until the next trade or poke rolls the epoch. erc8004Reputation is the latest ERC-8004 Reputation Registry feedback from ThrottleAttestor, a contract with no owner that posts only what the gate lets the agent use (tUSD, 6 decimals; 0 while suspended); filter ERC-8004 feedback by this reviewer.',
       };
     },
 
