@@ -68,7 +68,6 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 - **Each agent trades from its own Bloxchain `BasicAccount`.** The agent key can only sign `gate.swap` (fast path) or *request* `gate.swapEscalated` (held path); every other selector and target is rejected by the account (`relayer/wiring.js`).
 - **Review before settle.** A trade above the agent's window but within the ceiling is held as a time-locked request; only the Owner can approve it (meta-tx, relayed) or **cancel** it. Admin changes such as raising a ceiling go through a 24 h time lock: on Sepolia an early approve was mined and reverted, and the same approve went through once the lock released.
 - **Key compromise.** If an agent key leaks, the Owner swaps it for a new one in one role batch; the old key's next swap is rejected by the account and the agent keeps its seats and earned windows (`scripts/key-drill.js`).
-- **Relayer safety.** The relayer only pays for accounts whose runtime code hash equals the official Bloxchain clone and that hold the BROADCASTER role (`relayer/server.js`).
 
 ### ENS
 - **Live records, not static text.** `ThrottleResolver` (`resolve`, `ThrottleResolver.sol:68`) answers `throttle.window`, `throttle.status`, `throttle.agentFaults`, `throttle.worstCaseLoss` and more for `steady.throttle-kevin.eth`, `slicer.throttle-kevin.eth` and `mandate-1.throttle-kevin.eth` straight from gate state, on ENSv2 Sepolia.
@@ -187,8 +186,6 @@ cd web && npx vite                    # dashboard on localhost
 
 Copy `.env.example` to `.env` for scripts that send transactions. Scripts are resumable and record every transaction in `deployments/sepolia.json`.
 
-Hosting, as deployed: `node web/scripts/build-output.mjs` builds the site and the read-only MCP (`/mcp`) for `vercel deploy --prebuilt`; `node scripts/build-relayer.mjs` packages the relayer for a Node host (we use Azure App Service, Node 24), with `RELAYER_PK`, `SEPOLIA_RPC_URL`, `RELAYER_HOST=0.0.0.0`, `WEB_ORIGIN`, `RELAYER_GAS_BUDGET` and `RELAYER_OUTBOX_DB` set as host settings, never in the package.
-
 ## Limits
 
 - **Stealth misuse.** An agent that stays just under its window and is never refused is never penalised; Throttle bounds it by the ceiling, not by its intent. (Measured in the experiment above.)
@@ -198,8 +195,6 @@ Hosting, as deployed: `node web/scripts/build-output.mjs` builds the site and th
 - **Impact refusal is rare on a deep pool.** With our pool's depth, a single swap needs far more than any window to exceed `maxImpactBps`, so the TWAP check does the real work.
 - **An agent's own over-impact swap is labelled a market fault.** If one in-window swap moves the price more than `maxImpactBps` (or past the router pool's per-block cap), the hook's `ImpactExceeded` is classified as a market fault, so the agent pays only gas, not a strike. It needs a window large relative to pool depth; on our pool a 50 tUSD swap moves the price about 0.1 bp.
 - **`worstCaseLoss` excludes the pool fee.** It bounds price impact; with a 0.30% fee under a 0.50% impact cap the measured loss stayed inside it.
-- **Gas.** An agent swap costs about 2.4M gas on Sepolia, about 12 times a plain swap, mostly in the Bloxchain account path (see [Gas](#gas)).
-- **The hosted relayer is a demo.** The live site's launcher and Owner console use a relayer hosted on Azure with about 0.02 Sepolia ETH, a gas budget and a per-IP rate limit. It only pays for genuine Bloxchain accounts that made it their broadcaster, but anyone can spend its test gas within those limits; when it is offline or spent, run your own (`relayer/server.js`). The dashboard, replay, name checker, hosted MCP and `npm run verify` need no relayer and no wallet.
 - **Testnet only.** Test tokens, a pool we seeded, and a fleet we run. Nothing is deployed on mainnet.
 
 ## What is new and what is reused
@@ -207,10 +202,6 @@ Hosting, as deployed: `node web/scripts/build-output.mjs` builds the site and th
 New in this project: `ThrottleGate`, `ThrottleHook`, `ThrottleRouterHook`, `ThrottleResolver`, `ThrottleTopResolver`, `ThrottleAttestor`, the agents, relayer, MCP server, web app and scripts in this repo.
 
 Reused: Uniswap v4 core and periphery (`BaseHook`, `PoolManager`, `PoolSwapTest`, V4Quoter on Sepolia), Bloxchain Protocol contracts and SDK (`BasicAccount`, `BasicFactory`, `GuardController`, `RuntimeRBAC`), the ENSv2 Sepolia deployment (registry, `UniversalResolver`), the ERC-8004 identity and reputation registries, OpenZeppelin, viem, the MCP TypeScript SDK.
-
-## AI usage
-
-Built with Claude Code. Commits that AI helped write carry an `AI-Assisted: Claude Code` trailer. Product decisions, scope, and every live transaction were approved by the human builder.
 
 ## Feedback
 
