@@ -25,6 +25,7 @@ export const DOCS = [
     proofs: /Bloxchain|key|held|cancels|time lock|approve|transfer|ceiling/i, feedback: true },
   { slug: 'proofs', title: 'Live proofs', group: 'Proof', from: ['Live proofs on Sepolia'] },
   { slug: 'experiments', title: 'Experiments', group: 'Proof', from: ['Evidence: adaptive window vs a fixed cap', 'A fully compromised LLM agent (`agent/redteam-measure.fork.test.js`)', 'Fault attribution (`contracts/test/experiments/Attribution.t.sol`)', 'Router pool: congestion fee vs a static fee (`contracts/test/experiments/CongestionFee.t.sol`)'] },
+  { slug: 'tests', title: 'Tests', group: 'Proof', from: ['Tests'] },
   { slug: 'gas', title: 'Gas', group: 'Proof', from: ['Gas'] },
   { slug: 'limits', title: 'Limits', group: 'Proof', from: ['Limits'] },
   { slug: 'run', title: 'Run it', group: 'Reference', from: ['Run it', 'What is new and what is reused', 'Feedback', 'License'] },
@@ -46,8 +47,9 @@ function sections(md) {
 export function buildDocs() {
   const readme = readFileSync(new URL('README.md', ROOT), 'utf8'), { body, anchors } = sections(readme);
   for (const p of DOCS) for (const s of p.from) if (!(s in body)) throw new Error(`docs: README has no section "${s}" (page ${p.slug || 'overview'})`);
+  const same = (p, s) => p.from.length === 1 && s === p.title; // the page title already names its only section
   const where = {}; // README anchor -> docs URL
-  for (const p of DOCS) for (const s of p.from) if (s !== '(intro)') where[slugify(s)] ??= `/docs/${p.slug ? `${p.slug}/` : ''}#${slugify(s)}`;
+  for (const p of DOCS) for (const s of p.from) if (s !== '(intro)') where[slugify(s)] ??= `/docs/${p.slug ? `${p.slug}/` : ''}${same(p, s) ? '' : `#${slugify(s)}`}`;
   const link = (href) => {
     if (href.startsWith('#')) return where[href.slice(1)] ?? `${REPO}README.md${href}`;
     if (href.startsWith(SITE)) return href.slice(SITE.length) || '/';
@@ -72,7 +74,7 @@ export function buildDocs() {
   const groups = [...new Set(DOCS.map((p) => p.group))], url = (p) => `/docs/${p.slug ? `${p.slug}/` : ''}`;
   const pages = [];
   DOCS.forEach((p, i) => {
-    let md = p.from.map((s) => (s === '(intro)' ? body[s] : `## ${s}\n\n${body[s]}`)).join('\n\n');
+    let md = p.from.map((s) => (s === '(intro)' || same(p, s) ? body[s] : `## ${s}\n\n${body[s]}`)).join('\n\n');
     if (p.slug === '') md = md.replace(/^> \*\*What it does, in numbers\.\*\*/m, '> **In numbers.**');
     if (p.proofs) {
       const rows = proofRows.filter((r) => p.proofs.test(r.split('|')[1]));

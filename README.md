@@ -184,6 +184,17 @@ From live Sepolia receipts (`deployments/sepolia.json`), except the gate row (`f
 
 About 90% of an agent swap is the Bloxchain account path (meta-tx signature and role checks, and the account's on-chain record of each request); we have not broken it down further. The gate and hook add little over a plain swap.
 
+## Tests
+
+| Suite | What it checks | Tests |
+|---|---|---|
+| Contract unit | The gate, both hooks, the resolvers, the attestor, window and price math | 119 |
+| Invariant fuzzing | 64 runs of 50 random calls. After every call: a market fault never changes the window and always refunds; an agent fault never moves tokens and leaves `W` at most `max(F, W/2)`; `W` never grows without credited volume; nothing trades without consent; the gate never holds tokens; the fleet's windows add up to the capacity used, within `K` | 4 invariants |
+| Experiments | Adaptive window vs a fixed cap, fault attribution, congestion fee vs a static fee | 5 |
+| Node | Agents, relayer (outbox, escalation, playground), MCP server, scripts | 50 |
+| Web | `?name=` and old-link redirects, no private `.env` value in the build, docs links, TCP phases | 13 |
+| Sepolia fork | The same code against the deployed contracts: hooks, resolver, agents, red team, relayer, MCP | 3 contract, 17 node; need `SEPOLIA_RPC_URL` and anvil |
+
 ## Run it
 
 ```
