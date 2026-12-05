@@ -30,6 +30,16 @@ export async function verify(rawName, { pub, cfg, fetchFn = fetch, base = '/', a
   try {
     [out.resolver, out.addr] = await Promise.all([getEnsResolver(pub, { name, ...ur }).catch(() => null), getEnsAddress(pub, { name, ...ur }).catch(() => null)]);
   } catch (e) { /* handled below */ }
+  // top.<parent> is served by the pinned ThrottleTopResolver: verify the agent it answers as right now, and that the two agree
+  if (cfg.topResolver && same(out.resolver, cfg.topResolver)) {
+    const label = await text('throttle.top');
+    if (!label) { out.banner = { ok: false, text: 'top: no eligible agent in the fleet right now' }; return out; }
+    const r = await verify(`${label}.${cfg.parent}`, { pub, cfg, fetchFn, base, agentId });
+    r.checks.unshift(same(out.addr, r.addr) ? R('pass', 'top is the best agent', `${name} answers as ${r.name} (largest live window in the fleet policy); same address ${r.addr}`)
+      : R('fail', 'top is the best agent', `${name} addr ${out.addr} != ${r.name} addr ${r.addr}`));
+    r.banner = { ...r.banner, text: `${name} → ${r.name}: ${r.banner.text}` };
+    return r;
+  }
   const ctxText = out.resolver ? await text('agent-context') : null;
   out.context = parseContext(ctxText ?? '');
   out.rawContext = ctxText;
