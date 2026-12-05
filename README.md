@@ -190,6 +190,7 @@ Copy `.env.example` to `.env` for scripts that send transactions. Scripts are re
 - **An agent's own over-impact swap is labelled a market fault.** If one in-window swap moves the price more than `maxImpactBps` (or past the router pool's per-block cap), the hook's `ImpactExceeded` is classified as a market fault, so the agent pays only gas, not a strike. It needs a window large relative to pool depth; on our pool a 50 tUSD swap moves the price about 0.1 bp.
 - **`worstCaseLoss` excludes the pool fee.** It bounds price impact; with a 0.30% fee under a 0.50% impact cap the measured loss stayed inside it.
 - **Gas.** An agent swap costs about 2.4M gas on Sepolia, about 12 times a plain swap, mostly in the Bloxchain account path (see [Gas](#gas)).
+- **The hosted site has no relayer.** The launcher and the Owner console need `relayer/server.js` running on your own machine; on the hosted site they show it as offline. The dashboard, replay, name checker, hosted MCP and `npm run verify` need no relayer and no wallet.
 - **Testnet only.** Test tokens, a pool we seeded, and a fleet we run. Nothing is deployed on mainnet.
 
 ## What is new and what is reused
