@@ -8,6 +8,7 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/
 web/dist/
+web/docs/
 runs/
 *.sqlite
 *.sqlite-*
