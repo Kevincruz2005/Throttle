@@ -180,6 +180,8 @@ cd web && npx vite                    # dashboard on localhost
 
 Copy `.env.example` to `.env` for scripts that send transactions. Scripts are resumable and record every transaction in `deployments/sepolia.json`.
 
+Hosting, as deployed: `node web/scripts/build-output.mjs` builds the site and the read-only MCP (`/mcp`) for `vercel deploy --prebuilt`; `node scripts/build-relayer.mjs` packages the relayer for a Node host (we use Azure App Service, Node 24), with `RELAYER_PK`, `SEPOLIA_RPC_URL`, `RELAYER_HOST=0.0.0.0`, `WEB_ORIGIN`, `RELAYER_GAS_BUDGET` and `RELAYER_OUTBOX_DB` set as host settings, never in the package.
+
 ## Limits
 
 - **Stealth misuse.** An agent that stays just under its window and is never refused is never penalised; Throttle bounds it by the ceiling, not by its intent. (Measured in the experiment above.)
