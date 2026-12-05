@@ -699,6 +699,106 @@
         "tx": "0xd10862bb6d1cdf26d4de0461a60b662b11a6cedaaa1a0c4b00ce956bc956f022",
         "gasUsed": "150610"
       }
+    },
+    "keyDrill_rotate": {
+      "tx": "0xec20ee2868e5ddd722e31708ea46043dfc6c6b19bd580fa5a9978d9e54b78ccd",
+      "gasUsed": "3126745",
+      "oldWallet": "0x172F24C1bD597e7292e3B7e7C9708d10ffA3f40D",
+      "newWallet": "0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE",
+      "maxWallets": "1",
+      "seats": {
+        "1": {
+          "W": "86642945",
+          "S": "25000000",
+          "fills": 12,
+          "active": true,
+          "suspended": false
+        },
+        "2": {
+          "W": "50000000",
+          "S": "84609762",
+          "fills": 0,
+          "active": true,
+          "suspended": false
+        },
+        "3": {
+          "W": "50000000",
+          "S": "84609762",
+          "fills": 1,
+          "active": true,
+          "suspended": false
+        }
+      }
+    },
+    "keyDrill_oldRejected": {
+      "tx": "0x083482c313cd235ee302d3e6be008ccc91208870fc7fb1bed8b3242bf26ba10e",
+      "gasUsed": "111512",
+      "reason": "SignerNotAuthorized",
+      "balances": [
+        "1134231736",
+        "254612072672528920"
+      ]
+    },
+    "keyDrill_newFilled": {
+      "tx": "0x78c9ce6f4b596da5692d1cf1db30415cc28d47474b5bf2fca4f81b91ccff47ef",
+      "gasUsed": "2351410",
+      "amountOut": "664321277808602",
+      "seatsBefore": {
+        "1": {
+          "W": "86642945",
+          "S": "25000000",
+          "fills": 12,
+          "active": true,
+          "suspended": false
+        },
+        "2": {
+          "W": "50000000",
+          "S": "84609762",
+          "fills": 0,
+          "active": true,
+          "suspended": false
+        },
+        "3": {
+          "W": "50000000",
+          "S": "84609762",
+          "fills": 1,
+          "active": true,
+          "suspended": false
+        }
+      },
+      "seatsAfter": {
+        "1": {
+          "W": "52417370",
+          "S": "25000000",
+          "fills": 13,
+          "active": true,
+          "suspended": false
+        },
+        "2": {
+          "W": "50000000",
+          "S": "84609762",
+          "fills": 0,
+          "active": true,
+          "suspended": false
+        },
+        "3": {
+          "W": "50000000",
+          "S": "84609762",
+          "fills": 1,
+          "active": true,
+          "suspended": false
+        }
+      }
+    },
+    "keyDrill_ens": {
+      "tx": "0x133b0b44b4daad5e00d1373d8188b8fdd27871285bfcc04f8727c5b66c44707d",
+      "gasUsed": "82117",
+      "addr": "0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE"
+    },
+    "keyDrill_8004": {
+      "tx": "0x72296082588f8e3c54dd7f22334f97b448c153d4c6b2972ec5252ccc20bef304",
+      "gasUsed": "52028",
+      "agentWallet": "0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE"
     }
   },
   "ens": {
