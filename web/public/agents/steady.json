@@ -14,6 +14,11 @@
       "endpoint": "https://throttle-ruddy.vercel.app/?name=steady.throttle-kevin.eth"
     },
     {
+      "name": "MCP",
+      "endpoint": "https://throttle-ruddy.vercel.app/mcp",
+      "version": "2025-11-25"
+    },
+    {
       "name": "agentWallet",
       "endpoint": "eip155:11155111:0x425C090A0C82C24a95A437f2010Ac5F6BE0864DE"
     },
