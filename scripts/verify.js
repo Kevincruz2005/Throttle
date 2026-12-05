@@ -77,6 +77,14 @@ await check(`steady.${name} names its MCP endpoint, and that endpoint answers wi
     return [W === String(seat.W), `${url}: W ${W}, gate ${seat.W}`];
   } finally { await client.close(); }
 });
+await check(`top.${name} resolves to the fleet agent with the largest live window`, async () => {
+  const fleet = (await getEnsText(pub, { name: `mandate-1.${name}`, key: 'throttle.fleet', ...ens })).split(',');
+  const rows = await Promise.all(fleet.map(async (l) => ({ l, w: BigInt(await getEnsText(pub, { name: `${l}.${name}`, key: 'throttle.window', ...ens }) || 0),
+    status: await getEnsText(pub, { name: `${l}.${name}`, key: 'throttle.status', ...ens }), addr: await getEnsAddress(pub, { name: `${l}.${name}`, ...ens }) })));
+  const best = rows.filter((r) => r.status === 'active').reduce((a, r) => (!a || r.w > a.w ? r : a), null);
+  const [top, addr] = await Promise.all([getEnsText(pub, { name: `top.${name}`, key: 'throttle.top', ...ens }), getEnsAddress(pub, { name: `top.${name}`, ...ens })]);
+  return [top === best?.l && same(addr, best?.addr), `top = ${top}; recomputed from records: ${rows.map((r) => `${r.l} ${r.status} ${r.w}`).join(', ')}`];
+});
 await check(`llm.${name} no longer resolves (removed by the steward)`, async () => {
   const addr = await getEnsAddress(pub, { name: `llm.${name}`, ...ens }).catch(() => null);
   return [!addr, `addr ${addr}`];
