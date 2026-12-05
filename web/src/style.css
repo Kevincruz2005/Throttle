@@ -250,7 +250,7 @@ main { display: block; }
 .tile.yellow-edge { box-shadow: inset 0 -10px 0 var(--earned); }
 
 /* ---------- landing: architecture, built on, check ---------- */
-.inline-svg svg { width: 100%; height: auto; display: block; }
+.inline-svg svg { --diagram-bg: transparent; width: 100%; height: auto; display: block; }
 .arch-tall { display: none; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 48px; }
 .three p { color: var(--ink-muted); }
@@ -391,3 +391,4 @@ details pre { font: 400 12.5px/1.5 var(--mono); background: var(--panel); border
 .edit { font-size: 14px; margin-top: 18px; }
 @media (max-width: 1200px) { .docs { grid-template-columns: 200px minmax(0, 1fr); } .docs .toc { display: none; } }
 @media (max-width: 760px) { .docs { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 28px; } .docs .side { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px 14px; } .docs .side ul { display: flex; flex-wrap: wrap; margin: 0; } .side-g { flex-basis: 100%; margin: 6px 0 0; } }
+.doc .doc-art { display: block; margin: 20px 0 8px; }

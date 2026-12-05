@@ -61,6 +61,7 @@ export function buildDocs() {
       html: ({ text }) => esc(text), // the README is ours, but nothing in it is meant to be raw HTML
       heading({ tokens, depth }) { const text = this.parser.parseInline(tokens); return `<h${depth} id="${slugify(text)}">${text}</h${depth}>\n`; },
       code: ({ text }) => `<div class="code block"><pre><code>${esc(text)}</code></pre><button class="small" type="button" data-copy="${esc(text)}">Copy</button></div>\n`,
+      image: ({ href, text }) => { const art = /^web\/art\/([\w-]+)\.svg$/.exec(href); return art ? `<span class="inline-svg doc-art"><!--svg:${art[1]}--></span>` : `<img src="${esc(link(href).replace('/blob/', '/raw/'))}" alt="${esc(text)}">`; },
       link({ href, tokens }) { const text = this.parser.parseInline(tokens), ext = /^https?:/.test(href); return `<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`; },
     },
   });

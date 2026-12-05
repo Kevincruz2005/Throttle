@@ -50,15 +50,7 @@ Then ask, for example: *"What is steady.throttle-kevin.eth allowed to trade righ
 
 ## How it fits together
 
-```
- agent (LLM or rule-based)                         principal (Owner)
-   │ signs a meta-tx (no gas)                         │ sets mandate, approves or cancels held trades
-   ▼                                                  ▼
- Bloxchain account ── only gate.swap / swapEscalated allowed ──►  ThrottleGate ──► Uniswap v4 pool + ThrottleHook
-   ▲   (relayer broadcasts; Owner-only approve/cancel)              │  windows, faults        TWAP deviation + price impact
-   │                                                                ▼
-   └──────────── live state published by ThrottleResolver on ENS (window, status, faults, worst-case loss)
-```
+![How Throttle fits together: an agent signs a request; its Bloxchain account may only call the gate; the relayer pays gas; ThrottleGate checks the window and swaps on a Uniswap v4 pool whose ThrottleHook checks the price; ThrottleResolver publishes the gate's live state on ENS.](web/art/architecture.svg)
 
 | Component | What it does | Where |
 |---|---|---|

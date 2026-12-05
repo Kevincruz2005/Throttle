@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" role="img" aria-labelledby="t d"><title id="t">How Throttle fits together</title>
 <desc id="d">An AI agent signs a request; its Bloxchain account only allows gate.swap; the relayer pays gas; ThrottleGate checks the window and swaps on a Uniswap v4 pool whose ThrottleHook checks the price; ThrottleResolver publishes the gate's live state on ENS for anyone to read.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="var(--ink,#141A26)" stroke-width="1.6" stroke-linejoin="round"/></marker></defs>
+<rect width="1120" height="440" rx="16" fill="var(--diagram-bg,#F3F4EF)"/>
 <g font-family="Archivo, system-ui, sans-serif" fill="var(--ink,#141A26)">
 <g><rect x="24" y="150" width="200" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
 <text x="44" y="188" font-size="18" font-weight="700">AI agent</text><text x="44" y="214" font-size="14" fill="var(--ink-muted,#586273)">LLM or rule-based;</text><text x="44" y="232" font-size="14" fill="var(--ink-muted,#586273)">signs, pays no gas</text></g>
