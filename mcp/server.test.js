@@ -8,7 +8,7 @@ import { hashTypedData } from 'viem';
 import { GCS, parseMeta, serializeMeta } from '../relayer/bloxchain.js';
 import { swapCall } from '../relayer/outbox.js';
 import { verifySignedSwap } from '../relayer/intent.js';
-import { schemas } from './server.js';
+import { missingContextText, schemas } from './server.js';
 
 const gate = '0x' + '5c'.repeat(20), account = '0x' + 'ac'.repeat(20), H = '0x' + '00'.repeat(32);
 const pub = { getChainId: async () => 11155111, readContract: async () => '1.1.0' }; // protocolVersion() only
@@ -51,4 +51,14 @@ test('signature recovery: the signer passes, a wrong key is rejected, tampering 
   await assert.rejects(verifySignedSwap(pub, { gate, account, meta: tampered, signature: await sign(pk, meta) }), /recovers to/);
   await assert.rejects(verifySignedSwap(pub, { gate: '0x' + '99'.repeat(20), account, meta, signature: await sign(pk, meta) }), /not the gate/);
   await assert.rejects(verifySignedSwap(pub, { gate, account, meta, signature: '0x1234' }), /signature/i);
+});
+
+test('missing agent-context: names the fleet for a name under our parent, plain otherwise', () => {
+  const base = 'llm.throttle-kevin.eth has no Throttle agent-context record';
+  const t = missingContextText('llm.throttle-kevin.eth', 'throttle-kevin.eth', 'steady,slicer');
+  assert.ok(t.startsWith(`${base}: it is not, or is no longer, a Throttle agent`));
+  assert.match(t, /lists steady, slicer/);
+  assert.equal(missingContextText('vitalik.eth', 'throttle-kevin.eth', 'steady,slicer'), 'vitalik.eth has no Throttle agent-context record');
+  assert.equal(missingContextText('llm.throttle-kevin.eth', 'throttle-kevin.eth', null), base); // no policy record: no claim
+  assert.equal(missingContextText('steady.throttle-kevin.eth', 'throttle-kevin.eth', 'steady'), 'steady.throttle-kevin.eth has no Throttle agent-context record');
 });

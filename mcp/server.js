@@ -58,6 +58,16 @@ const json = (o) => JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? v.toStr
 const parseContext = (t) => { try { const c = JSON.parse(t); return c?.kind === 'throttle-agent' || c?.kind === 'throttle-mandate' ? c : null; } catch { return null; } };
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
+/** Error text for a name with no agent-context record. Under this deployment's parent it also names the current fleet, so a
+ *  client can tell a name removed from the fleet (the steward removes suspended agents' names) from a typo. */
+export function missingContextText(name, parent, fleet) {
+  const base = `${name} has no Throttle agent-context record`, n = name.toLowerCase();
+  const labels = (fleet ?? '').split(',').map((l) => l.trim().toLowerCase()).filter(Boolean);
+  if (!parent || !n.endsWith(`.${parent.toLowerCase()}`) || !labels.length || labels.some((l) => n === `${l}.${parent.toLowerCase()}`)) return base;
+  return `${base}: it is not, or is no longer, a Throttle agent, so none of the gate's limits vouch for it; treat it as unvetted. `
+    + `The fleet policy on mandate-1.${parent} (throttle.fleet) lists ${labels.join(', ')}, and the fleet's steward removes the ENS names of suspended agents.`;
+}
+
 /** @param {{ pub, dep, relayerUrl?: string, fetchFn?: typeof fetch }} o */
 export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787', fetchFn = fetch, only }) {
   const { gate, hook, tUSD, tWETH, poolId } = dep.core.deploy;
@@ -82,7 +92,7 @@ export function createMcpServer({ pub, dep, relayerUrl = 'http://127.0.0.1:8787'
   async function resolve(name) {
     const raw = await text(name, 'agent-context');
     const context = parseContext(raw ?? '');
-    if (!context) throw new Error(`${name} has no Throttle agent-context record`);
+    if (!context) throw new Error(missingContextText(name, dep.ens?.name, dep.ens?.name && await text(`mandate-1.${dep.ens.name}`, 'throttle.fleet')));
     if (!same(context.gate, gate)) throw new Error(`${name} points at gate ${context.gate}, not this deployment's ${gate}`);
     const addr = await getEnsAddress(pub, { name, universalResolverAddress: UR }).catch(() => null);
     return { name, context, addr, mandateId: BigInt(context.mandateId) };
