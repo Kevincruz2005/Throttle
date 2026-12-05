@@ -2,13 +2,20 @@
 
 **TCP for AI agents trading shared liquidity.**
 
-> **What it does, in numbers.** We gave a fully compromised LLM agent 55 attack attempts on a Sepolia fork, through the real relayer, account and gate: the attacker received nothing, and the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound. When we leaked an agent's key on Sepolia, one Owner transaction cut it off: the leaked key's next swap was mined and reverted, and the agent kept its earned standing under a new key. Over 30 simulated epochs, a well-behaved agent traded 7.2× the volume a cautious fixed cap allows, and an agent that turned greedy was suspended within one epoch. Each agent's earned limit is also published to ERC-8004 as reputation that only the gate can write: the agent the red team caught reads 0, suspended. Every live claim here can be checked with `npm run verify`, without keys.
+> **What it does, in numbers.**
+>
+> - **0 tUSD to the attacker in 55 attempts.** A fully compromised LLM agent attacked through the real relayer, account and gate on a Sepolia fork; the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound.
+> - **1 Owner transaction to cut off a leaked key.** We leaked an agent's key on Sepolia; the leaked key's next swap was mined and reverted, and the agent kept its earned standing under a new key.
+> - **7.2× the volume of a cautious fixed cap** for a well-behaved agent over 30 simulated epochs, while an agent that turned greedy was suspended within one epoch.
+> - **ERC-8004 reputation only the gate can write.** Each agent's earned limit is published there; the agent the red team caught reads 0, suspended.
+>
+> Every live claim here can be checked with `npm run verify`, without keys.
 
 A fixed spending limit for a trading agent is always wrong: too tight and the agent can't do its job, too loose and one bad decision (or one prompt injection) drains the account. Trading desks solved this for people long ago: a new trader gets a small limit that grows with a clean record and is cut after a breach. AI agents today get a fixed key. Throttle *learns* each agent's limit the way TCP learns bandwidth, on chain:
 
-- **Windows.** Each agent gets a per-epoch window `W` that grows after clean trades by additive increase (it doubles, TCP's slow start, only while below its threshold `S`, as for an agent bringing earned standing from another mandate or one reinstated after a pause) and halves on an agent fault (multiplicative decrease). Repeated faults suspend the agent. All agents of a principal share one fleet capacity.
+- **Windows.** Each agent gets a per-epoch window `W`. Clean trades grow it by up to one step (additive increase), an agent fault halves it (multiplicative decrease), and repeated faults suspend the agent. Like TCP's slow start, it doubles only while below its threshold `S`: when an agent brings earned standing from another mandate, or is reinstated after a pause. All agents of a principal share one fleet capacity.
 - **Fault attribution.** TCP learned to tell congestion from wireless loss; Throttle tells **agent faults** (oversized, careless) from **market faults** (the pool was manipulated, the price moved). Only agent faults cost window. A manipulated pool refuses the trade and the agent keeps its standing.
-- **Portable trust.** A new mandate can accept another mandate's record as an issuer: an agent that earned a large window elsewhere starts above the floor instead of at zero.
+- **Portable trust.** A new mandate can accept another mandate's record as an issuer: an agent that earned a large window elsewhere still starts at the floor, but doubles back toward half its best window (slow start) instead of climbing one step at a time.
 
 Built for ETHGlobal Agentic Markets on **Ethereum Sepolia** with Uniswap v4, Bloxchain Protocol and ENS.
 
