@@ -74,7 +74,7 @@
     </section>
     <section id="owner">
       <h2>Owner console</h2>
-      <p class="muted">Needs the Owner's wallet on Sepolia. Pause, Reinstate and escalation approvals are signed here and broadcast by the relayer, which runs on your own machine (<code>node --env-file=.env relayer/server.js</code>, see the README); on this hosted site it shows as offline. Ceiling raises are direct wallet transactions. <span id="orelayer"></span></p>
+      <p class="muted">Needs the Owner's wallet on Sepolia. Pause, Reinstate and escalation approvals are signed here and broadcast by the relayer: a demo relayer is hosted for this site with a small gas budget; if it is offline or spent, run your own (<code>node --env-file=.env relayer/server.js</code>). Ceiling raises are direct wallet transactions. <span id="orelayer"></span></p>
       <div id="oconn"></div><p class="banner no" id="oerr"></p>
       <h3>Seats</h3><div id="oseats"></div>
       <h3>Pending escalations</h3><div id="oesc"></div>
@@ -84,7 +84,7 @@
     </section>
     <section id="launcher">
       <h2>Launcher</h2>
-      <p class="muted">Creates a new mandate on our pool and enrolls one agent account, one wallet signature per step. Progress is saved in this browser and can be resumed. Needs a Sepolia wallet with test ETH and the relayer running on your own machine (<code>node --env-file=.env relayer/server.js</code>); the hosted site has no relayer. To look without a wallet, use the name checker, the replay, or the MCP in Claude.</p>
+      <p class="muted">Creates a new mandate on our pool and enrolls one agent account, one wallet signature per step. Progress is saved in this browser and can be resumed. Needs a Sepolia wallet with test ETH; the owner-signed steps go through the hosted demo relayer (or your own: <code>node --env-file=.env relayer/server.js</code>). To look without a wallet, use the name checker, the replay, or the MCP in Claude.</p>
       <form id="lform" onsubmit="return false">
         <label>target mix % tUSD <input id="l-mix" size="5"></label>
         <label>budget B (tUSD) <input id="l-budget" size="7"></label>
