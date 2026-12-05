@@ -23,7 +23,7 @@ const { SIGN_META_REQUEST_AND_APPROVE: SIGN, EXECUTE_META_REQUEST_AND_APPROVE: E
 
 /** @param {string} rpcUrl @param {`0x${string}`} [pk] */
 export function clients(rpcUrl, pk, chain = sepolia) {
-  const transport = http(rpcUrl);
+  const transport = http(rpcUrl, { timeout: 30_000 }); // a fork executes a tx inside eth_sendRawTransaction, fetching cold state upstream: 10 s default is too short
   const publicClient = createPublicClient({ chain, transport });
   const account = pk && privateKeyToAccount(pk);
   return { publicClient, walletClient: account && createWalletClient({ chain, transport, account }), address: account?.address, chain };
