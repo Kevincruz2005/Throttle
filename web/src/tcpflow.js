@@ -123,9 +123,9 @@ export function mountFlow(box, data, step) {
     const dash = inf.held ? ' held' : '';
     const fwd = node('path', { d: `M${AX} 9L${GX} 14`, class: `f-fwd${dash}` }, g), fh = node('path', { d: `M${GX} 14l-8 -3.5v7z`, class: 'f-head' }, g);
     const ret = node('path', { d: `M${GX} 28L${AX} 33`, class: `f-ret ${v.cls}` }, g), rh = node('path', { d: `M${AX} 33l8 -3.5v7z`, class: `f-head ${v.cls}` }, g);
-    const amt = tusdOf(s), ratio = amt && Number(s.before) > 0 ? Number(amt) / Number(s.before) : null, over = ratio > 1; // size against its window
+    const amt = tusdOf(s), ratio = amt && Number(s.before) > 0 ? Number(amt) / Number(s.before) : null, over = ratio > 1; // size against its window; the bar is drawn only on an overrun
     const link = () => { const a = node('a', { href: EXPLORER + s.tx, target: '_blank', rel: 'noopener' }, g); node('title', {}, a).textContent = 'Open this transaction on Etherscan'; return a; };
-    const pf = packet(link(), dash.trim(), amt ? `${usd(amt)} tUSD${over ? `, ${ratio.toFixed(1)}× window` : ''}` : 'request', AX + 0.36 * (GX - AX), 1, ratio, over ? (inf.held ? 'held' : 'over') : '');
+    const pf = packet(link(), dash.trim(), amt ? `${usd(amt)} tUSD${over ? `, ${ratio.toFixed(1)}× window` : ''}` : 'request', AX + 0.36 * (GX - AX), 1, over ? ratio : null, inf.held ? 'held' : 'over');
     const pr = packet(link(), v.cls, v.ret, AX + 0.62 * (GX - AX), -1);
     for (const e of [fwd, fh, ret, rh, pf.g, pr.g]) e.style.opacity = 0;
     return { lane, v, pk: { pf, pr }, steps: { fwd, fh, ret, rh, pf: pf.g, pr: pr.g } };
