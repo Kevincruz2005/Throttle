@@ -35,6 +35,17 @@ const FAULTS = ['NONE', 'AGENT_FAULT', 'MARKET_FAULT'];
 const { gate } = dep.core.deploy, hook = dep.core.router_hook?.address;
 const same = (a, b) => a?.toLowerCase() === b?.toLowerCase();
 
+// public RPCs are load-balanced and some of their nodes have pruned old receipts: ask again before calling a tx missing
+const archive = createPublicClient({ chain: sepolia, transport: http('https://sepolia.gateway.tenderly.co', { timeout: 30_000, retryCount: 3 }) });
+async function receipt(hash) {
+  for (let i = 0; ; i++) {
+    try { return await (i % 2 ? archive : pub).getTransactionReceipt({ hash }); } catch (e) {
+      if (i === 5 || e.name !== 'TransactionReceiptNotFoundError') throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+}
+
 let failed = 0;
 const report = (ok, what, detail) => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${detail ? `  (${detail})` : ''}`); };
 const check = async (what, fn) => { try { const [ok, detail] = await fn(); report(ok, what, detail); } catch (e) { report(false, what, e.shortMessage ?? e.message); } };
@@ -45,7 +56,7 @@ console.log('README proof table');
 for (const line of section.split('\n').filter((l) => l.startsWith('| ') && l.includes('/tx/0x'))) {
   const what = line.split('|')[1].trim();
   for (const [, hash] of line.matchAll(/\/tx\/(0x[0-9a-f]{64})/g)) await check(what, async () => {
-    const r = await pub.getTransactionReceipt({ hash });
+    const r = await receipt(hash);
     const wantRevert = /revert|rejects/i.test(what);
     if ((r.status === 'reverted') !== wantRevert) return [false, `${hash.slice(0, 10)}… ${r.status}`];
     const ev = parseEventLogs({ abi, logs: r.logs.filter((l) => same(l.address, gate) || same(l.address, hook)) });

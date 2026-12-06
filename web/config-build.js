@@ -4,6 +4,8 @@ import { basicFactorySendGasLimit, getOfficialBasicMint, resolveOfficialNetwork 
 
 const ROOT = new URL('../', import.meta.url);
 export const DEFAULT_RPC = 'https://ethereum-sepolia-rpc.publicnode.com';
+// public RPCs often prune old receipts; this one has served them reliably, so it is asked when the first has none
+export const RECEIPT_RPC = 'https://sepolia.gateway.tenderly.co';
 
 export async function buildConfig(rpcUrl = DEFAULT_RPC) {
   const dep = JSON.parse(readFileSync(new URL('deployments/sepolia.json', ROOT), 'utf8'));
@@ -12,14 +14,17 @@ export async function buildConfig(rpcUrl = DEFAULT_RPC) {
   const agents = agentFiles.map((f) => f.replace(/\.json$/, ''));
   // Gate deploy block: the earliest receipt among the deploy txs (override: VITE_DEPLOY_BLOCK).
   const blockOf = async (hash) => {
-    const r = await (await fetch(rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }) })).json();
-    return r.result ? parseInt(r.result.blockNumber, 16) : null;
+    for (const url of [rpcUrl, RECEIPT_RPC, rpcUrl, RECEIPT_RPC]) {
+      const r = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [hash] }) })).json().catch(() => ({}));
+      if (r.result) return parseInt(r.result.blockNumber, 16);
+    }
+    return null;
   };
   let deployBlock = Number(process.env.VITE_DEPLOY_BLOCK ?? 0);
-  if (!deployBlock) {
-    const blocks = (await Promise.all(d.txs.map(blockOf))).filter(Boolean);
-    if (!blocks.length) throw new Error('cannot find the gate deploy block; set VITE_DEPLOY_BLOCK');
+  if (!deployBlock) { // every deploy receipt is needed: a missing earliest one would start the history too late
+    const blocks = await Promise.all(d.txs.map(blockOf));
+    if (blocks.includes(null)) throw new Error('cannot find every gate deploy receipt; set VITE_DEPLOY_BLOCK');
     deployBlock = Math.min(...blocks);
   }
   // official Bloxchain BasicFactory (the browser mints accounts straight from the wallet) and ENS write targets: all public
