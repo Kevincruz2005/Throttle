@@ -194,7 +194,7 @@ About 90% of an agent swap is the Bloxchain account path (meta-tx signature and 
 | Invariant fuzzing | 64 runs of 50 random calls. After every call: a market fault never changes the window and always refunds; an agent fault never moves tokens and leaves `W` at most `max(F, W/2)`; `W` never grows without credited volume; nothing trades without consent; the gate never holds tokens; the fleet's windows add up to the capacity used, within `K` | 4 invariants |
 | Experiments | Adaptive window vs a fixed cap, fault attribution, congestion fee vs a static fee | 5 |
 | Node | Agents, relayer (outbox, escalation, playground), MCP server, scripts | 51 |
-| Web | `?name=` and old-link redirects, no private `.env` value in the build, docs links, TCP phases, the hero diagram's rounds | 16 |
+| Web | `?name=` and old-link redirects, no private `.env` value in the build, docs links, TCP phases, the hero diagram's rounds | 17 |
 | Sepolia fork | The same code against the deployed contracts: hooks, resolver, agents, red team, relayer, MCP | 3 contract, 17 node; need `SEPOLIA_RPC_URL` and anvil |
 
 ## Run it
