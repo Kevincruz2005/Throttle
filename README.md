@@ -4,8 +4,6 @@
 
 <p align="center"><img src="web/art/cover.png" alt="Throttle: spending limits AI agents have to earn" width="860"></p>
 
-<p align="center"><img src="web/art/architecture.svg" alt="Throttle architecture: agent, relayer, Bloxchain account, gate, Uniswap v4 with the hook, plus ENS, ERC-8004 and MCP reading the gate" width="860"></p>
-
 > **What it does, in numbers.**
 >
 > - **0 tUSD to the attacker in 55 attempts.** A fully compromised LLM agent attacked through the real relayer, account and gate on a Sepolia fork; the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound.
