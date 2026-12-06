@@ -9,7 +9,7 @@ import { REASON_WORDS, usd } from './wchart.js';
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NS = 'http://www.w3.org/2000/svg';
-const AX = 122, GX = 362, TOP = 14, LANE = 39, SHOW = 7; // agent and gate lifelines; lane geometry; trades visible at once
+const AX = 122, GX = 362, TOP = 14, LANE = 39, SHOW = 8; // agent and gate lifelines; lane geometry; trades visible at once
 
 /** Per step: the round it belongs to, whether it is an owner-approved held trade, and whether it is idle decay with no trade.
  *  A round ends where W changes (grow, halve or decay), like `_grow` firing once credited >= W. Held trades earn no credit

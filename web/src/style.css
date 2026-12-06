@@ -180,9 +180,12 @@ main { display: block; }
 .g-sub { color: var(--ink-muted); font-size: 12.5px; white-space: nowrap; }
 @media (max-width: 1000px) { .gate { display: none; } }
 .hero-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: start; }
-.hero .lead { margin: 0 0 24px; max-width: 46ch; font-size: 19px; }
+.hero .lead { margin: 0 0 24px; max-width: 54ch; font-size: 19px; }
 .ctas { display: flex; gap: 16px; flex-wrap: wrap; }
 .hero-ask { margin: 14px 0 0; font-size: 15px; }
+.hero-proof { margin: 18px 0 0; font-size: 16px; font-weight: 700; }
+.hero-proof a { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--earned); }
+.hero-proof a:hover { border-bottom-color: var(--ink); }
 .gauge-card { margin-top: 28px; border-left: 1.5px solid var(--ink); padding: 2px 0 2px 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 22px; align-items: end; max-width: 560px; }
 .gauge-card .who { grid-column: 1 / -1; }
 .gauge-card .who { font: 500 13.5px var(--mono); color: var(--ink-muted); }
