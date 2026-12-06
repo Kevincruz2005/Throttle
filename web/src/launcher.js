@@ -113,7 +113,7 @@ export function startLauncher(pub, cfg, wallet) {
     try {
       if (!started()) { state.inputs = readForm(); }
       const p = parseInputs(state.inputs), h = await relayerHealth();
-      if (!h) throw new Error(`relayer is offline at ${RELAYER_URL}: the launcher needs it to broadcast the owner-signed steps; run node --env-file=.env relayer/server.js on your machine`);
+      if (!h) throw new Error(`relayer is offline at ${RELAYER_URL}: the launcher needs it to broadcast the owner-signed steps; try again in a minute`);
       save();
       const c = { signer: wallet.signer, p, relayer: h.relayer, done: state.done };
       for (const [id, , runStep] of STEPS) {

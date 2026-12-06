@@ -1,4 +1,4 @@
-// Browser side of the Owner's Bloxchain actions: the wallet signs, the laptop relayer (relayer/server.js) broadcasts.
+// Browser side of the Owner's Bloxchain actions: the wallet signs, the demo relayer (relayer/server.js) broadcasts.
 import {
   BasicFactory, GuardConfigActionType, RoleConfigActionType, MetaTransactionBuilder, MetaTransactionSigner, TxAction,
   GUARD_CONTROLLER_FUNCTION_SELECTORS as GCS, GUARD_CONTROLLER_OPERATION_TYPES, RUNTIME_RBAC_FUNCTION_SELECTORS as RRS, RUNTIME_RBAC_OPERATION_TYPES,
@@ -15,7 +15,7 @@ export async function relay(account, signed, base = RELAYER_URL) {
   let r;
   try {
     r = await fetch(`${base}/v1/meta`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account, signed: serializeMeta(signed) }) });
-  } catch { throw new Error(`relayer not reachable at ${base}: start relayer/server.js on the laptop (WEB_ORIGIN must include ${location.origin})`); }
+  } catch { throw new Error(`the demo relayer is not reachable at ${base}; try again in a minute`); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`relayer ${r.status}: ${j.error ?? 'no answer'}${j.errorName ? ` (${j.errorName})` : ''}`);
   return j;
@@ -75,4 +75,3 @@ export async function mintAccount(signer, cfg, { broadcaster, recovery, timeLock
   if (!account) throw new Error('BloxCloned event not found');
   return { account, hash, gasUsed: receipt.gasUsed };
 }
-export { roleHash, opType };

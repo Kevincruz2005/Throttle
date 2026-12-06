@@ -5,7 +5,7 @@ import { approveTimeLock, requestTimeLock, signMetaApprove, signMetaCancel } fro
 import { accountAbi, gateAbi } from './chain.js';
 import { ownerCall, relay, relayerHealth, RELAYER_URL } from './bx.js';
 import { encodeParams, fn, opType } from '../../relayer/wiring.js';
-import { $, activityLog, el, errText, same, shortAddr } from './ui.js';
+import { $, activityLog, el, errText, same, shortAddr, statusOf } from './ui.js';
 
 const fmt = (v, dec) => formatUnits(v, dec);
 
@@ -30,7 +30,7 @@ export function startOwner(pub, cfg, wallet) {
     if (wallet.address && !wallet.chainOk) { const s = el('button', '', 'Switch to Sepolia'); s.onclick = () => wallet.switchChain(); box.append(' ', s); }
     render();
   });
-  relayerHealth().then((h) => $('orelayer').textContent = h ? `relayer ${shortAddr(h.relayer)} online${h.killed ? ' (KILLED)' : ''} at ${RELAYER_URL}` : `relayer offline at ${RELAYER_URL}: Pause, Reinstate, Approve and Cancel need it running on your machine (node --env-file=.env relayer/server.js)`);
+  relayerHealth().then((h) => $('orelayer').textContent = h ? `relayer ${shortAddr(h.relayer)} online${h.killed ? ' (KILLED)' : ''} at ${RELAYER_URL}` : `relayer offline at ${RELAYER_URL}: Pause, Reinstate, Approve and Cancel are unavailable until it is back`);
 
   // --- actions -----------------------------------------------------------------------------------------------------
   async function act(label, work) {
@@ -39,10 +39,10 @@ export function startOwner(pub, cfg, wallet) {
     try { await run(label, work); } catch { /* shown in the log */ } finally { busy = false; await load(); }
   }
   const seatCall = (name, label, account) => act(`${name} ${label}`, () => ownerCall(wallet.signer, cfg.admin, { target: cfg.gate, abi: gateAbi, name, args: [mid, account] }));
-  const approveEsc = (label, account, txId) => act(`Approve escalation #${txId} (${label})`, async () => {
+  const approveEsc = (label, account, txId) => act(`Approve held trade #${txId} (${label})`, async () => {
     return relay(account, await signMetaApprove(wallet.signer, account, txId));
   });
-  const cancelEsc = (label, account, txId) => act(`Cancel escalation #${txId} (${label})`, async () => {
+  const cancelEsc = (label, account, txId) => act(`Cancel held trade #${txId} (${label})`, async () => {
     return relay(account, await signMetaCancel(wallet.signer, account, txId));
   });
   const direct = async (hash, account, txId, gasUsed) => ({ hash, gasUsed, txStatus: txStatusName((await guard(account).getTransaction(txId, wallet.owner)).status) });
@@ -79,7 +79,7 @@ export function startOwner(pub, cfg, wallet) {
     const w = canWrite();
     $('oseats').replaceChildren(...cfg.labels.filter((l) => seats[l]).map((l) => {
       const s = seats[l], d = el('div', `seat${s.suspended ? ' susp' : ''}`);
-      d.append(el('strong', '', l), ` ${shortAddr(acctOf[l])} · ${!s.active ? 'not enrolled' : s.suspended ? 'SUSPENDED' : 'active'} · W ${fmt(s.W, 6)} · strikes ${s.strikes} `,
+      d.append(el('strong', '', l), ` ${shortAddr(acctOf[l])} · ${statusOf(s)} · W ${fmt(s.W, 6)} · strikes ${s.strikes} `,
         btn('Pause', () => seatCall('pause', l, acctOf[l]), w && s.active && !s.suspended), ' ', btn('Reinstate', () => seatCall('reinstate', l, acctOf[l]), w && s.active && s.suspended));
       return d;
     }));
@@ -90,7 +90,7 @@ export function startOwner(pub, cfg, wallet) {
       d.append(el('strong', '', `#${id} ${label}`), ` swapEscalated: sell ${fmt(amountIn, inDec)} ${inSym} for at least ${fmt(minOut, outDec)} ${outSym} (zeroForOne ${zfo}, amountIn ${amountIn}, minOut ${minOut}), deadline ${new Date(Number(deadline) * 1000).toLocaleString()} `,
         btn('Approve (signs and relays)', () => approveEsc(label, account, id), w), ' ', btn('Cancel (signs and relays)', () => cancelEsc(label, account, id), w));
       return d;
-    }) : [el('p', 'muted', 'No pending escalations.')]));
+    }) : [el('p', 'muted', 'No held trades waiting.')]));
     $('oceil').replaceChildren(...pendingCeil.map(({ id, t }) => {
       const [, newCeiling] = decodeAbiParameters(getAbiItem({ abi: gateAbi, name: 'setCeiling' }).inputs, t.params.executionParams);
       const left = Number(t.releaseTime) - chainNow(), d = el('div', 'seat');
