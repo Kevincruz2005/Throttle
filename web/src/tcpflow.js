@@ -8,7 +8,7 @@ import { REASON_WORDS, usd } from './wchart.js';
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NS = 'http://www.w3.org/2000/svg';
-const AX = 122, GX = 416, TOP = 14, LANE = 34, SHOW = 3; // agent and gate lifelines; lane geometry; trades visible at once
+const AX = 122, GX = 362, TOP = 14, LANE = 38, SHOW = 4; // agent and gate lifelines; lane geometry; trades visible at once
 
 /** Per step: the round it belongs to, whether it is an owner-approved held trade, and whether it is idle decay with no trade.
  *  A round ends where W changes (grow, halve or decay), like `_grow` firing once credited >= W. Held trades earn no credit
@@ -37,7 +37,7 @@ export function mountFlow(box, data, step) {
   const maxW = Math.max(Number(data.start), ...steps.map((s) => Number(s.W)));
   const unit = maxW / unit0 > 8 ? maxW / 8 : unit0;
   box.setAttribute('aria-label', `steady's ${n} real trades on Sepolia, drawn like TCP's diagram: the agent sends, the gate answers filled or refused, and the window, drawn as boxes, grows or halves. It is now ${usd(steps.at(-1).W)} tUSD.`);
-  box.innerHTML = `<svg viewBox="0 0 440 ${TOP + SHOW * LANE}" aria-hidden="true">
+  box.innerHTML = `<svg viewBox="0 0 ${GX + 12} ${TOP + SHOW * LANE}" aria-hidden="true">
     <text class="f-cap" x="0" y="11">window</text><text class="f-w" x="0" y="34"></text><g class="f-box"></g>
     <line class="f-life" x1="${AX}" y1="${TOP}" x2="${AX}" y2="${TOP + SHOW * LANE}"/><line class="f-life" x1="${GX}" y1="${TOP}" x2="${GX}" y2="${TOP + SHOW * LANE}"/>
     <text class="f-end" x="${AX}" y="10" text-anchor="middle">agent</text><text class="f-end" x="${GX}" y="10" text-anchor="middle">gate</text>
