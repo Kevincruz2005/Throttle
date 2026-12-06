@@ -161,15 +161,25 @@ main { display: block; }
 .hero-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: end; }
 .hero-head .display { max-width: none; font-size: clamp(44px, 4.7vw, 76px); }
 .gate { margin: 0; display: grid; gap: 6px; }
-.gate svg { width: 100%; height: 124px; display: block; }
-.g-track { stroke: var(--hairline); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
-.g-jaw rect { fill: var(--ink); }
-.g-tok circle { fill: var(--earned); stroke: var(--ink); stroke-width: 1.5; transition: fill 200ms, stroke 200ms; }
-.g-tok.af circle { fill: var(--agent-fault); stroke: var(--agent-fault); }
-.g-tok.mf circle { fill: var(--panel); stroke: var(--market-fault); stroke-width: 3.5; }
+.gate svg { width: 100%; height: auto; display: block; overflow: visible; }
+.f-cap { font-size: 12px; fill: var(--ink-muted); }
+.f-w { font-size: 20px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.f-box rect { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.f-box rect.on { fill: var(--earned); } .f-box rect.part { stroke: none; }
+.f-life { stroke: var(--ink); stroke-width: 1.5; }
+.f-end { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.f-fwd, .f-ret { fill: none; stroke: var(--ink); stroke-width: 2.4; transform-box: fill-box; }
+.f-ret { stroke-width: 2; } .f-ret.af, .f-head.af { stroke: var(--agent-fault); } .f-ret.mf, .f-head.mf { stroke: var(--market-fault); }
+.f-fwd.held, .f-ret.held { stroke-dasharray: 5 4; }
+.f-head { fill: var(--ink); stroke: none; } .f-head.af { fill: var(--agent-fault); } .f-head.mf { fill: var(--market-fault); }
+.f-lab { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: var(--bone); stroke-width: 3.5px; stroke-linejoin: round; }
+.f-lab.af { fill: var(--agent-fault); } .f-lab.mf { fill: var(--market-fault); }
+.f-round { fill: none; stroke: var(--ink-muted); stroke-width: 1.4; }
+.f-rl { font-size: 12px; fill: var(--ink-muted); }
+.f-idle { font-size: 12px; fill: var(--ink-muted); }
 .gate figcaption { display: grid; gap: 2px; font-size: 14px; }
 .g-now { font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; min-height: 2.7em; line-height: 1.35; }
-.g-sub { color: var(--ink-muted); font-size: 13px; }
+.g-sub { color: var(--ink-muted); font-size: 12.5px; white-space: nowrap; }
 @media (max-width: 1000px) { .hero-head { grid-template-columns: minmax(0, 1fr); } .gate { display: none; } }
 .hero-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: end; margin-top: 14px; }
 .hero .lead { margin: 0 0 24px; max-width: 46ch; font-size: 19px; }

@@ -2,7 +2,7 @@
 import { readState } from '../../agent/market.js';
 import { seatView } from '../../agent/precheck.js';
 import { loadHistory } from './history.js';
-import { mountGate } from './gate.js';
+import { mountFlow } from './tcpflow.js';
 import { el } from './ui.js';
 import { mountWindowChart, toSteps, usd } from './wchart.js';
 
@@ -16,10 +16,13 @@ export function startHero(pub, cfg) {
     const v = seatView(s);
     $('hW').textContent = usd(v.W);
     $('hNote').textContent = v.suspended ? 'Suspended: only the mandate\'s owner can reinstate it.' : `What it may trade this epoch, read from Sepolia at ${new Date().toLocaleTimeString()}.`;
-    return Number(s.mandate.floor);
-  }).catch((e) => { $('hNote').textContent = `Couldn't reach Sepolia: ${e.shortMessage ?? e.message}`; return 0; });
+    return { floor: Number(s.mandate.floor), step: Number(s.mandate.step) };
+  }).catch((e) => { $('hNote').textContent = `Couldn't reach Sepolia: ${e.shortMessage ?? e.message}`; return { floor: 0, step: 0 }; });
   loadHistory(pub, cfg)
-    .then(({ events }) => { const data = toSteps(events.filter((e) => e.m === m && e.acct === acct)); hero.update(data, { animate: false }); mountGate($('gate'), data); })
-    .then(() => seat).then((floor) => { if (floor) hero.setFloor(floor); })
+    .then(async ({ events }) => {
+      const data = toSteps(events.filter((e) => e.m === m && e.acct === acct)); hero.update(data, { animate: false });
+      const { floor, step } = await seat; if (floor) hero.setFloor(floor);
+      mountFlow($('gate'), data, step); // to go back to the one-gate animation: mountGate($('gate'), data) from ./gate.js
+    })
     .catch((e) => { $('horizon').append(el('p', 'empty', `Couldn't load the history: ${e.shortMessage ?? e.message}`)); });
 }
