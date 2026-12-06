@@ -4,10 +4,12 @@ import { gateAbi } from './chain.js';
 import { loadHistory } from './history.js';
 import { capacityK } from './lib.js';
 import { $, el, shortAddr, txLink } from './ui.js';
+import { tusdOf } from './gate.js';
+import { usd } from './wchart.js';
 
 const SYM = { Filled: '●', WindowChanged: '▮', Suspended: '▨' };
-const fmt = (n) => Number(n).toLocaleString();
 const when = (t) => new Date(t).toLocaleString();
+const amount = (e) => (tusdOf(e) != null ? `${usd(tusdOf(e))} tUSD` : `${(Number(e.amountIn) / 1e18).toPrecision(3)} tWETH`); // a refusal records only its input
 
 export async function startReplay(pub, cfg) {
   const t0 = performance.now(), byAcct = Object.fromEntries(cfg.labels.map((l) => [cfg.accounts[l].toLowerCase(), l]));
@@ -71,8 +73,8 @@ export async function startReplay(pub, cfg) {
       const li = el('li'), cls = e.kind === 'Refused' ? (e.fault === 1 ? 'agent' : 'market') : '';
       const sym = el('span', `sym ${e.kind === 'Refused' ? (e.fault === 2 ? 'mf' : 'af') : ''}`, e.kind === 'Refused' ? (e.fault === 2 ? '◯' : '▼') : SYM[e.kind]);
       sym.setAttribute('aria-hidden', 'true');
-      const text = { Filled: `filled ${fmt(e.amountIn)} in, impact ${e.impactBps} bps`, Refused: `refused ${e.reason}, ${['no fault', "the agent's fault", "the market's fault"][e.fault]}, amount ${fmt(e.amountIn)}`,
-        WindowChanged: `window ${fmt(e.oldW)} → ${fmt(e.W)} (S ${fmt(e.S)}) ${e.why}`, Suspended: 'suspended' }[e.kind];
+      const text = { Filled: `filled ${amount(e)}, impact ${e.impactBps} bps`, Refused: `refused ${e.reason}, ${['no fault', "the agent's fault", "the market's fault"][e.fault]}, ${amount(e)}`,
+        WindowChanged: `window ${usd(e.oldW)} → ${usd(e.W)} tUSD (S ${usd(e.S)}) ${e.why}`, Suspended: 'suspended' }[e.kind];
       li.append(sym, `${when(e.t)} · ${name(e.acct)} · `, el('strong', cls, text), ' · ', txLink(e.tx));
       return li;
     }));

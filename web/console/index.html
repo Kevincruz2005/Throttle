@@ -12,7 +12,7 @@
   <section class="page-head"><div class="wrap">
     <div class="console-head"><div>
     <h1>Owner console.</h1>
-    <p>For the mandate's owner, with a Sepolia wallet. Pause, Reinstate and approvals of held trades are signed here and broadcast by a demo relayer we host with a small gas budget; if it is offline or spent, run your own with <code>node --env-file=.env relayer/server.js</code>. Ceiling raises are direct wallet transactions. To look around without a wallet, use the <a href="/agents/">name checker</a> or the <a href="/replay/">replay</a>.</p>
+    <p>For the mandate's owner, with a Sepolia wallet. Pause, Reinstate and approvals of held trades are signed here and broadcast by a demo relayer we host with a small gas budget; if it is offline or out of gas, those actions wait until it is back. Ceiling raises are direct wallet transactions. To look around without a wallet, use the <a href="/agents/">name checker</a> or the <a href="/replay/">replay</a>.</p>
     </div>
     <aside class="walletcard" aria-label="Wallet"><div id="oconn" aria-live="polite"></div><span id="orelayer"></span></aside>
     </div>

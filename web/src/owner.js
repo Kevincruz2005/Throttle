@@ -79,8 +79,9 @@ export function startOwner(pub, cfg, wallet) {
     const w = canWrite();
     $('oseats').replaceChildren(...cfg.labels.filter((l) => seats[l]).map((l) => {
       const s = seats[l], d = el('div', `seat${s.suspended ? ' susp' : ''}`);
-      d.append(el('strong', '', l), ` ${shortAddr(acctOf[l])} · ${statusOf(s)} · W ${fmt(s.W, 6)} · strikes ${s.strikes} `,
-        btn('Pause', () => seatCall('pause', l, acctOf[l]), w && s.active && !s.suspended), ' ', btn('Reinstate', () => seatCall('reinstate', l, acctOf[l]), w && s.active && s.suspended));
+      const acts = el('span', 'seat-acts');
+      acts.append(btn('Pause', () => seatCall('pause', l, acctOf[l]), w && s.active && !s.suspended), btn('Reinstate', () => seatCall('reinstate', l, acctOf[l]), w && s.active && s.suspended));
+      d.append(el('strong', '', l), ` ${shortAddr(acctOf[l])} · ${statusOf(s)} · W ${fmt(s.W, 6)} tUSD · strikes ${s.strikes}`, acts);
       return d;
     }));
     $('oesc').replaceChildren(...(escs.length ? escs.map(({ label, account, id, t }) => {

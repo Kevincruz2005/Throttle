@@ -368,6 +368,7 @@ details pre { font: 400 12.5px/1.5 var(--mono); background: var(--panel); border
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .grid2 > * { min-width: 0; }
 .seat { border: 1.5px solid var(--ink); border-radius: var(--r-field); background: var(--panel); padding: 12px 16px; margin: 0 0 10px; font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.seat-acts { margin-left: auto; display: flex; gap: 8px; }
 .seat.susp { background-image: repeating-linear-gradient(45deg, var(--hatch) 0 1.5px, transparent 1.5px 9px); }
 .act { padding: 9px 14px; border-left: 3px solid var(--hairline); margin: 6px 0; font-size: 14.5px; overflow-wrap: anywhere; background: var(--panel); border-radius: 0 10px 10px 0; }
 .act.ok { border-color: var(--ink); } .act.fail { border-color: var(--agent-fault); } .act.pending { color: var(--ink-muted); }

@@ -3,6 +3,7 @@ import { parseAbi } from 'viem';
 import { decide, ensGetText, POLICY_KEYS, readFleet } from '../../agent/steward.js';
 import { chunkedLogs } from './history.js';
 import { $, el, shortAddr, txLink } from './ui.js';
+import { usd } from './wchart.js';
 
 const hookAbi = parseAbi([
   'struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }',
@@ -39,7 +40,7 @@ async function policy(pub, cfg) {
     const row = (tag, cells) => { const tr = el('tr'); cells.forEach((c) => tr.append(el(tag, '', c))); return tr; };
     const sym = { keep: '✓ keep', prune: '✗ prune', hire: '＋ hire', refuse: '⊘ refuse' };
     t.replaceChildren(t.querySelector('caption'), row('th', ['agent', 'window', 'status', 'agentFaults', 'decision', 'reason', 'ENS record behind it']),
-      ...acts.map((a) => { const r = st.agents.find((x) => x.name === a.name)?.records ?? {}; return row('td', [a.name, r.window ?? '-', r.status ?? '-', r.agentFaults ?? '-', sym[a.kind], a.reason, a.key ?? '-']); }));
+      ...acts.map((a) => { const r = st.agents.find((x) => x.name === a.name)?.records ?? {}; return row('td', [a.name, /^\d+$/.test(r.window ?? '') ? `${usd(r.window)} tUSD` : '-', r.status ?? '-', r.agentFaults ?? '-', sym[a.kind], a.reason, a.key ?? '-']); }));
     s.textContent = `policy: ${POLICY_KEYS.map((k) => `${k}=${st.policy[k] ?? '(unset)'}`).join(', ')} · throttle.fleet = ${st.fleet ?? '(unset)'} · read ${new Date().toLocaleTimeString()}`;
   } catch (e) { s.textContent = `ENS read failed: ${e.shortMessage ?? e.message}`; }
 }
