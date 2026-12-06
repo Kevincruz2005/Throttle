@@ -90,5 +90,4 @@ export async function startReplay(pub, cfg) {
   reset();
   const ms = Math.round(performance.now() - t0);
   $('rstatus').textContent = `${events.length} events loaded (${cfg.mandateIds.map((id) => `mandate ${id}: ${counts[id]}`).join(', ')}) from blocks ${cfg.deployBlock}–${head} in ${ms} ms${notes.length ? `. Note: ${notes.join('; ')}` : ''}. Cached in this browser; later visits fetch only new blocks.`;
-  window.__replay = { counts, ms, notes, total: events.length };
 }
