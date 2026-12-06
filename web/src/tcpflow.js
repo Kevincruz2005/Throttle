@@ -8,7 +8,7 @@ import { REASON_WORDS, usd } from './wchart.js';
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NS = 'http://www.w3.org/2000/svg';
-const AX = 122, GX = 362, TOP = 14, LANE = 38, SHOW = 6; // agent and gate lifelines; lane geometry; trades visible at once
+const AX = 122, GX = 362, TOP = 14, LANE = 38, SHOW = 7; // agent and gate lifelines; lane geometry; trades visible at once
 
 /** Per step: the round it belongs to, whether it is an owner-approved held trade, and whether it is idle decay with no trade.
  *  A round ends where W changes (grow, halve or decay), like `_grow` firing once credited >= W. Held trades earn no credit
@@ -26,6 +26,18 @@ export function roundsOf(steps) {
 const node = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs ?? {})) e.setAttribute(k, v); parent?.append(e); return e; };
 const text = (parent, attrs, str) => Object.assign(node('text', attrs, parent), { textContent: str });
 const grow = (e, ms, from = 'scaleX(0)') => e.animate([{ transform: from, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).finished;
+const tr = (x, y) => `translate(${x}px, ${y}px)`;
+/** A segment drawn as a labelled box resting on its arrow: dir 1 = agent to gate (line y 8 to 13), -1 = the answer back (y 27 to 32). */
+function packet(parent, cls, label, x, dir) {
+  const g = node('g', { class: `f-pkt ${cls}` }, parent), t = text(g, { x: 0, y: 4, 'text-anchor': 'middle' }, label);
+  const w = Math.ceil((t.getComputedTextLength?.() || label.length * 6.4) + 14), r = node('rect', { x: -w / 2, y: -7.5, width: w, height: 15, rx: 3 });
+  g.insertBefore(r, t);
+  const lo = AX + 5 + w / 2, hi = GX - 5 - w / 2, cx = Math.min(hi, Math.max(lo, x));
+  const y = dir === 1 ? (px) => 8 + 5 * (px - AX) / (GX - AX) : (px) => 27 + 5 * (GX - px) / (GX - AX);
+  g.style.transform = tr(cx, y(cx));
+  return { g, x: cx, x0: dir === 1 ? lo : hi, y };
+}
+const slide = (p, ms) => p.g.animate([{ transform: tr(p.x0, p.y(p.x0)), opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: tr(p.x, p.y(p.x)), opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).finished;
 const fade = (e, ms) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, fill: 'both' }).finished;
 
 export function mountFlow(box, data, step) {
@@ -103,12 +115,13 @@ export function mountFlow(box, data, step) {
       return { lane, parts: [t], v: { how: 'drop', say: `Idle epochs, no trades: the window decays ${usd(s.before)} → ${usd(s.W)}.` } };
     }
     const dash = inf.held ? ' held' : '';
-    const fwd = node('path', { d: `M${AX} 9L${GX} 15`, class: `f-fwd${dash}` }, g), fh = node('path', { d: `M${GX} 15l-8 -3.5v7z`, class: 'f-head' }, g);
-    const amt = tusdOf(s), fl = text(g, { x: AX + 10, y: 7, class: 'f-lab' }, amt ? `${usd(amt)} tUSD${inf.held ? ', held' : ''}` : 'request');
-    const ret = node('path', { d: `M${GX} 22L${AX} 28`, class: `f-ret ${v.cls}` }, g), rh = node('path', { d: `M${AX} 28l8 -3.5v7z`, class: `f-head ${v.cls}` }, g);
-    const rl = text(g, { x: GX - 8, y: 35, 'text-anchor': 'end', class: `f-lab ${v.cls}` }, v.ret);
-    for (const e of [fwd, fh, fl, ret, rh, rl]) e.style.opacity = 0;
-    return { lane, v, steps: { fwd, fh, fl, ret, rh, rl } };
+    const fwd = node('path', { d: `M${AX} 8L${GX} 13`, class: `f-fwd${dash}` }, g), fh = node('path', { d: `M${GX} 13l-8 -3.5v7z`, class: 'f-head' }, g);
+    const ret = node('path', { d: `M${GX} 27L${AX} 32`, class: `f-ret ${v.cls}` }, g), rh = node('path', { d: `M${AX} 32l8 -3.5v7z`, class: `f-head ${v.cls}` }, g);
+    const amt = tusdOf(s);
+    const pf = packet(g, dash.trim(), amt ? `${usd(amt)} tUSD${inf.held ? ', held' : ''}` : 'request', AX + 0.36 * (GX - AX), 1);
+    const pr = packet(g, v.cls, v.ret, AX + 0.62 * (GX - AX), -1);
+    for (const e of [fwd, fh, ret, rh, pf.g, pr.g]) e.style.opacity = 0;
+    return { lane, v, pk: { pf, pr }, steps: { fwd, fh, ret, rh, pf: pf.g, pr: pr.g } };
   }
 
   const finishLane = (m) => { if (m.steps) for (const e of Object.values(m.steps)) e.style.opacity = 1; else m.parts?.forEach((e) => { e.style.opacity = 1; }); };
@@ -142,12 +155,12 @@ export function mountFlow(box, data, step) {
         const v = m.v; if (!inf.idle) i++;
         now.textContent = inf.idle ? v.say : `Trade ${i} of ${n}: ${tusdOf(s) ? `${usd(tusdOf(s))} tUSD` : 'its request'}…`;
         if (inf.idle) { await fade(m.parts[0], 400); setWindow(Number(s.W), v.how); drawRounds(); await wait(1300); continue; }
-        const { fwd, fh, fl, ret, rh, rl } = m.steps;
+        const { fwd, fh, ret, rh } = m.steps, { pf, pr } = m.pk;
         [fwd, ret].forEach((e) => { e.style.opacity = ''; e.style.transformBox = 'fill-box'; });
         fwd.style.transformOrigin = '0 50%'; ret.style.transformOrigin = '100% 50%';
-        fade(fl, 250); await grow(fwd, 520); await fade(fh, 120);
-        await wait(250);
-        await grow(ret, 520); fade(rh, 150); await fade(rl, 250);
+        await Promise.all([grow(fwd, 560), slide(pf, 560)]); await fade(fh, 120); // the packet travels to the gate
+        await wait(220);
+        await Promise.all([grow(ret, 560), slide(pr, 560)]); await fade(rh, 150); // and the gate's answer travels back
         setWindow(Number(s.W), v.how); drawRounds();
         now.textContent = `Trade ${i} of ${n}: ${v.say}`;
         await wait(1500);
