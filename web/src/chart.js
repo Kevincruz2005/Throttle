@@ -1,7 +1,7 @@
 // Live windows of one mandate's agents (Fleet page): WindowChanged / Suspended since the gate's deploy, plus each seat read live every 12 s.
 import { getAbiItem } from 'viem';
 import { gateAbi } from './chain.js';
-import { Chart, DASH, onTheme, themeCharts } from './chart-theme.js';
+import { Chart, DASH, themeCharts } from './chart-theme.js';
 import { chunkedLogs } from './history.js';
 import { capacityK } from './lib.js';
 import { el, statusOf, tagEl } from './ui.js';
@@ -61,7 +61,6 @@ export function startChart(pub, cfg, { mandateId, accounts, ...els }) {
     els.status.textContent = `${events.length} window events since block ${cfg.deployBlock}. Updated ${new Date().toLocaleTimeString()}; refreshes every 12 s.`;
   }
   const tick = () => refresh().catch((e) => { els.status.textContent = `Couldn't read Sepolia: ${e.shortMessage ?? e.message}. Retrying in 12 s.`; });
-  onTheme(() => { t = themeCharts(); render(); });
   tick();
   timer = setInterval(tick, 12000);
   return () => { stopped = true; clearInterval(timer); chart.destroy(); };

@@ -1,5 +1,5 @@
 // Replay: the gate's Filled / Refused / WindowChanged / Suspended history from Sepolia, played back on the existing Chart.js setup.
-import { Chart, DASH, onTheme, themeCharts } from './chart-theme.js';
+import { Chart, DASH, themeCharts } from './chart-theme.js';
 import { gateAbi } from './chain.js';
 import { loadHistory } from './history.js';
 import { capacityK } from './lib.js';
@@ -29,7 +29,6 @@ export async function startReplay(pub, cfg) {
     plugins: { legend: { labels: { usePointStyle: true } } }, scales: { x: { beginAtZero: true, title: { display: true, text: '' }, ticks: { callback: (v) => (v / 1e6).toLocaleString() } }, y: { beginAtZero: true, title: { display: true, text: '' }, ticks: { callback: (v) => (v / 1e6).toLocaleString() } } } } });
 
   let t = themeCharts();
-  onTheme(() => { t = themeCharts(); draw(); });
   function draw() {
     const id = sel.value, all = events.filter((e) => e.m === id), n = Number(pos.value), ev = all.slice(0, n), k = K[id];
     const accts = [...new Set(all.map((e) => e.acct))], tEnd = ev.length ? ev[ev.length - 1].t : Date.now();
