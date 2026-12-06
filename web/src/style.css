@@ -381,6 +381,8 @@ details pre { font: 400 12.5px/1.5 var(--mono); background: var(--panel); border
 .tabs [role="tab"][aria-selected="true"] { border-color: var(--ink); background: var(--panel); }
 .tabs [role="tab"]:focus-visible { outline: 2px solid var(--ink); }
 .console-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 48px; align-items: start; }
+.navwallet { background: #0e0e0e; color: #fff; border: 1.5px solid #0e0e0e; border-radius: var(--r-pill); padding: 7px 16px; font: 600 14px var(--sans); cursor: pointer; margin-right: 14px; }
+.navwallet:hover { background: #2a2a2a; } .navwallet:focus-visible { outline: 3px solid var(--sun, #f5b82e); outline-offset: 2px; }
 .walletcard { background: var(--panel); border: 1.5px solid var(--ink); border-radius: var(--r-plate); padding: 18px 20px; display: grid; gap: 12px; justify-items: start; margin-top: 8px; }
 .walletcard #oconn { display: grid; gap: 12px; justify-items: start; }
 .wstate { margin: 0; display: flex; gap: 9px; align-items: baseline; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }

@@ -21,9 +21,12 @@ export function startOwner(pub, cfg, wallet) {
 
   // --- connection banner -------------------------------------------------------------------------------------------
   wallet.on(() => {
-    const box = $('oconn'), btn = el('button', '', wallet.address ? 'Reconnect' : 'Connect wallet');
-    btn.onclick = () => wallet.connect().catch((e) => { wallet.note = errText(e); wallet.listeners.forEach((f) => f(wallet)); });
-    box.replaceChildren(el('p', `wstate${wallet.isOwner && wallet.chainOk ? ' ok' : ''}`, wallet.note), btn);
+    const box = $('oconn'), nav = document.querySelector('.navright');
+    let btn = $('navWallet'); // the connect button sits at the top right of the nav, on this page only
+    if (!btn) { btn = el('button', 'navwallet', ''); btn.id = 'navWallet'; btn.type = 'button'; nav.prepend(btn); btn.onclick = () => wallet.connect().catch((e) => { wallet.note = errText(e); wallet.listeners.forEach((f) => f(wallet)); }); }
+    btn.textContent = wallet.address ? shortAddr(wallet.address) : 'Connect wallet';
+    btn.title = wallet.address ? 'Connected. Click to reconnect.' : 'Connect a Sepolia wallet';
+    box.replaceChildren(el('p', `wstate${wallet.isOwner && wallet.chainOk ? ' ok' : ''}`, wallet.note));
     if (wallet.address && !wallet.chainOk) { const s = el('button', '', 'Switch to Sepolia'); s.onclick = () => wallet.switchChain(); box.append(' ', s); }
     render();
   });
