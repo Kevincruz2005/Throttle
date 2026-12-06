@@ -153,7 +153,9 @@ export function mountFlow(box, data, step) {
         await ready();
         if (shown.length === SHOW) { // slide the diagram up one lane
           const old = shown.shift();
-          old.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => old.g.remove());
+          // the leaving lane moves up and out with the rest instead of fading in place under the next one
+          old.g.style.transition = 'transform 350ms cubic-bezier(.2,.7,.2,1), opacity 250ms'; old.g.style.transform = `translateY(${TOP - LANE}px)`; old.g.style.opacity = 0;
+          setTimeout(() => old.g.remove(), 400);
           roundsG.replaceChildren();
           shown.forEach((l, k) => { l.g.style.transition = 'transform 350ms cubic-bezier(.2,.7,.2,1)'; place(l, k); });
           await wait(380);
