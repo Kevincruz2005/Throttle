@@ -174,7 +174,7 @@ main { display: block; }
 .f-lane a { cursor: pointer; } .f-lane a:hover .f-pkt rect:first-of-type { stroke-width: 2.3; }
 .f-round { fill: none; stroke: var(--ink-muted); stroke-width: 1.4; }
 .f-rl { font-size: 12px; fill: var(--ink-muted); }
-.f-idle { font-size: 12px; fill: var(--ink-muted); }
+.f-idle { font-size: 12px; fill: var(--ink-muted); stroke: var(--bone); stroke-width: 5px; paint-order: stroke; }
 .gate figcaption { display: grid; gap: 2px; font-size: 14px; }
 .g-now { font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; min-height: 2.7em; line-height: 1.35; }
 .g-sub { color: var(--ink-muted); font-size: 12.5px; white-space: nowrap; }

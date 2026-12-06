@@ -70,7 +70,7 @@ export function mountWindowChart(box, opts = {}) {
 
   function draw(k = 1) {
     const w = Math.max(280, box.clientWidth), h = size === 'mini' ? 120 : size === 'hero' ? box.clientHeight || 280 : Math.round(Math.min(360, Math.max(240, w * 0.42)));
-    const pad = size === 'hero' ? { l: 0, r: 0, t: 30, b: 0 } : size === 'mini' ? { l: 4, r: 4, t: 18, b: 4 } : { l: 46, r: 16, t: 28, b: 24 };
+    const pad = size === 'hero' ? { l: 0, r: 0, t: 24, b: 0 } : size === 'mini' ? { l: 4, r: 4, t: 18, b: 4 } : { l: 46, r: 16, t: 28, b: 24 };
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     if (size !== 'hero') svg.setAttribute('height', h);
     svg.replaceChildren();

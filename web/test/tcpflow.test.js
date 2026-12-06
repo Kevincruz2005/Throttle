@@ -20,6 +20,11 @@ test('roundsOf: a round ends where W changes; held trades and idle decay belong 
   assert.deepEqual(roundsOf(steps).map((r) => r.idle), [false, false, false, false, false, true, false]);
 });
 
+test('roundsOf: idle decay right after a round closes does not skip a round number', () => {
+  const steps = [clean(50, 75, 50), { kind: 'change', before: W(75), W: W(60), phase: 'decay' }, clean(60, 60, 10)];
+  assert.deepEqual(roundsOf(steps).map((r) => r.round), [1, null, 2]);
+});
+
 test('roundsOf: a halving ends its round too', () => {
   const r = roundsOf([clean(75, 75, 10), { kind: 'agent', before: W(75), W: W(50), amountIn: T(200), reason: 'OVER_WINDOW' }, clean(50, 50, 10)]);
   assert.deepEqual(r.map((x) => x.round), [1, 1, 2]);

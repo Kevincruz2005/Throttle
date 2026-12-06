@@ -9,17 +9,19 @@ import { REASON_WORDS, usd } from './wchart.js';
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NS = 'http://www.w3.org/2000/svg';
-const AX = 122, GX = 362, TOP = 14, LANE = 39, SHOW = 8; // agent and gate lifelines; lane geometry; trades visible at once
+const AX = 122, GX = 362, TOP = 14, LANE = 42, SHOW = 8; // agent and gate lifelines; lane geometry; trades visible at once
 
 /** Per step: the round it belongs to, whether it is an owner-approved held trade, and whether it is idle decay with no trade.
  *  A round ends where W changes (grow, halve or decay), like `_grow` firing once credited >= W. Held trades earn no credit
  *  (`swapEscalated`: no window, cooldown, credit or penalty), so they and the idle gap belong to no round. */
 export function roundsOf(steps) {
-  let r = 1;
+  let r = 1, open = false; // open: the current round already has trades
   return steps.map((s) => {
     const held = s.kind === 'clean' && Number(tusdOf(s) ?? 0) > Number(s.before), idle = !s.amountIn;
     const round = held || idle ? null : r;
-    if (!held && Number(s.W) !== Number(s.before)) r++;
+    if (round) open = true;
+    // a window change ends the round; idle decay right after a round already ended starts no new one
+    if (!held && Number(s.W) !== Number(s.before) && (!idle || open)) { r++; open = false; }
     return { round, held, idle };
   });
 }
@@ -117,7 +119,7 @@ export function mountFlow(box, data, step) {
     place(lane, k);
     const v = verdict(s, inf);
     if (inf.idle) { // no trade: the window decays between rounds
-      const t = text(g, { x: (AX + GX) / 2, y: 20, 'text-anchor': 'middle', class: 'f-idle' }, `idle epochs: the window decays ${usd(s.before)} → ${usd(s.W)}`);
+      const t = text(g, { x: (AX + GX) / 2, y: 20, 'text-anchor': 'middle', class: 'f-idle' }, `idle: the window decays ${usd(s.before)} → ${usd(s.W)}`);
       return { lane, parts: [t], v: { how: 'drop', say: `Idle epochs, no trades: the window decays ${usd(s.before)} → ${usd(s.W)}.` } };
     }
     const dash = inf.held ? ' held' : '';
