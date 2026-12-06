@@ -74,7 +74,7 @@ export function createRelayerServer(o) {
     res.writeHead(status, { 'content-type': 'application/json', ...cors });
     res.end(JSON.stringify(body, (_, v) => (typeof v === 'bigint' ? v.toString() : v)));
   };
-  const fail = (status, error, extra) => Object.assign(new Error(error), { status, extra });
+  const fail = (status, error, extra) => Object.assign(new Error(error), { status, extra, ours: true }); // only these statuses reach the client
 
   const abiOf = (account) => new GuardController(null, null, account).abi;
   async function authorizeAccount(account) {
@@ -201,8 +201,10 @@ export function createRelayerServer(o) {
       try { body = JSON.parse(raw); } catch { throw fail(400, 'invalid JSON'); }
       reply(res, 200, await (path === '/v1/intent' ? intent(body) : path === '/v1/play' ? play(body) : meta(body)), cors);
     } catch (e) {
-      if (!e.status) console.error('relayer error:', String(e.message).replace(/https?:\/\/[^ )]+/g, '<url>'));
-      reply(res, e.status ?? 500, { error: e.status ? e.message : 'internal error', ...e.extra }, cors);
+      // an RPC error carries its own .status and the RPC URL (which may hold a key): never pass those through
+      const msg = String(e.message).replace(/https?:\/\/[^ )]+/g, '<url>');
+      if (!e.ours) console.error('relayer error:', msg);
+      reply(res, e.ours ? e.status : 500, e.ours ? { error: msg, ...e.extra } : { error: 'internal error' }, cors);
     }
   });
 }

@@ -5,7 +5,7 @@ import { existsSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRelayerServer } from './server.js';
-import { parseMeta, serializeMeta } from './bloxchain.js';
+import { GCS, parseMeta, serializeMeta } from './bloxchain.js';
 
 const A = '0x' + '11'.repeat(20), H = '0x' + '00'.repeat(32);
 const meta = () => ({ txRecord: { txId: 0n, releaseTime: 0n, status: 0, params: { requester: A, target: A, value: 0n, gasLimit: 5n, operationType: H, executionSelector: '0x12345678', executionParams: '0x' },
@@ -85,5 +85,20 @@ test('playground: its own outbox, gas budget and global per-minute cap, checked 
     const capped = await press();
     assert.equal(capped.status, 429);
     assert.match(capped.body.error, /2 trades in the last minute/);
+  } finally { s.close(); }
+});
+
+test('an RPC failure is answered 500 without its status or URL (the URL may hold a key)', async () => {
+  const rpcError = Object.assign(new Error('HTTP request failed. URL: https://rpc.example/v2/SECRETKEY'), { status: 429 });
+  const relayer = { address: A, publicClient: { getCode: async () => { throw rpcError; } }, walletClient: {} };
+  const s = createRelayerServer({ relayer, chainId: 11155111, gate: A, accounts: [A], codeHash: H });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  try {
+    const m = meta(); m.params.handlerSelector = GCS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR;
+    const r = await fetch(`http://127.0.0.1:${s.address().port}/v1/meta`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ account: '0x' + '22'.repeat(20), signed: serializeMeta(m) }) });
+    const text = await r.text();
+    assert.equal(r.status, 500);
+    assert.doesNotMatch(text, /SECRETKEY|rpc\.example/);
   } finally { s.close(); }
 });
