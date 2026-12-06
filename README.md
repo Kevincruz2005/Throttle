@@ -4,14 +4,16 @@
 
 <p align="center"><img src="web/art/cover.png" alt="Throttle: spending limits AI agents have to earn" width="860"></p>
 
-> **What it does, in numbers.**
->
-> - **0 tUSD to the attacker in 55 attempts.** A fully compromised LLM agent attacked through the real relayer, account and gate on a Sepolia fork; the largest loss in one attempt was 0.151 tUSD, inside its 0.25 bound.
-> - **1 Owner transaction to cut off a leaked key.** We leaked an agent's key on Sepolia; the leaked key's next swap was mined and reverted, and the agent kept its earned standing under a new key.
-> - **7.2× the volume of a cautious fixed cap** for a well-behaved agent over 30 simulated epochs, while an agent that turned greedy was suspended within one epoch.
-> - **ERC-8004 reputation only the gate can write.** Each agent's earned limit is published there; the agent the red team caught reads 0, suspended.
->
-> Every live claim here can be checked with `npm run verify`, without keys.
+<table align="center">
+<tr>
+<td align="center"><h2>0 tUSD</h2>taken in 55 attacks by a fully compromised AI agent</td>
+<td align="center"><h2>1 tx</h2>for the Owner to cut off a leaked key, standing kept</td>
+<td align="center"><h2>7.2&times;</h2>the volume of a cautious fixed cap, for a well-behaved agent</td>
+<td align="center"><h2>0</h2>ERC-8004 reputation for the agent the red team caught, written only by the gate</td>
+</tr>
+</table>
+
+<p align="center"><a href="https://throttle-ruddy.vercel.app"><b>Live site</b></a> &middot; <a href="#for-judges-check-every-claim-in-one-command"><b>Check every claim: <code>npm run verify</code></b></a> &middot; <a href="#live-proofs-on-sepolia"><b>Live proofs</b></a></p>
 
 A fixed spending limit for a trading agent is always wrong: too tight and the agent can't do its job, too loose and one bad decision (or one prompt injection) drains the account. Trading desks solved this for people long ago: a new trader gets a small limit that grows with a clean record and is cut after a breach. AI agents today get a fixed key. Throttle *learns* each agent's limit the way TCP learns bandwidth, on chain:
 
@@ -125,7 +127,9 @@ To see the same lookup without installing anything, [ask an agent's limits live 
 
 Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`, attestor `0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0`, playground account `0x93ff42B6C2BC800cD158BF4d0D5B4A5578Eb5802` (mandate 4). All addresses and the proof transactions: `deployments/sepolia.json`.
 
-## Evidence: adaptive window vs a fixed cap
+<details>
+<summary><h2 style="display:inline">Evidence: adaptive window vs a fixed cap, and gas</h2></summary>
+
 
 `contracts/test/experiments/AdaptiveVsFixed.t.sol` runs good, careless and compromised agents for 30 epochs on the real gate, hook and a local v4 PoolManager, under three fixed caps and under Throttle. It asserts only what the data shows:
 
@@ -188,6 +192,8 @@ From live Sepolia receipts (`deployments/sepolia.json`), except the gate row (`f
 
 About 90% of an agent swap is the Bloxchain account path (meta-tx signature and role checks, and the account's on-chain record of each request); we have not broken it down further. The gate and hook add little over a plain swap.
 
+</details>
+
 ## Tests
 
 | Suite | What it checks | Tests |
@@ -221,11 +227,15 @@ Copy `.env.example` to `.env` for scripts that send transactions. Scripts are re
 - **`worstCaseLoss` excludes the pool fee.** It bounds price impact; with a 0.30% fee under a 0.50% impact cap the measured loss stayed inside it.
 - **Testnet only.** Test tokens, a pool we seeded, and a fleet we run. Nothing is deployed on mainnet.
 
-## What is new and what is reused
+<details>
+<summary><h2 style="display:inline">What is new and what is reused</h2></summary>
+
 
 New in this project: `ThrottleGate`, `ThrottleHook`, `ThrottleRouterHook`, `ThrottleResolver`, `ThrottleTopResolver`, `ThrottleAttestor`, the agents, relayer, MCP server, web app and scripts in this repo.
 
 Reused: Uniswap v4 core and periphery (`BaseHook`, `PoolManager`, `PoolSwapTest`, V4Quoter on Sepolia), Bloxchain Protocol contracts and SDK (`BasicAccount`, `BasicFactory`, `GuardController`, `RuntimeRBAC`), the ENSv2 Sepolia deployment (registry, `UniversalResolver`), the ERC-8004 identity and reputation registries, OpenZeppelin, viem, the MCP TypeScript SDK.
+
+</details>
 
 ## Feedback
 
