@@ -1,29 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" role="img" aria-labelledby="t d"><title id="t">How Throttle fits together</title>
-<desc id="d">An AI agent signs a request; its Bloxchain account only allows gate.swap; the relayer pays gas; ThrottleGate checks the window and swaps on a Uniswap v4 pool whose ThrottleHook checks the price; ThrottleResolver publishes the gate's live state on ENS for anyone to read.</desc>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="var(--ink,#141A26)" stroke-width="1.6" stroke-linejoin="round"/></marker></defs>
-<rect width="1120" height="440" rx="16" fill="var(--diagram-bg,#F3F4EF)"/>
-<g font-family="Archivo, system-ui, sans-serif" fill="var(--ink,#141A26)">
-<g><rect x="24" y="150" width="200" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="44" y="188" font-size="18" font-weight="700">AI agent</text><text x="44" y="214" font-size="14" fill="var(--ink-muted,#586273)">LLM or rule-based;</text><text x="44" y="232" font-size="14" fill="var(--ink-muted,#586273)">signs, pays no gas</text></g>
-<g><rect x="284" y="150" width="220" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="304" y="188" font-size="18" font-weight="700">Bloxchain account</text><text x="304" y="214" font-size="14" fill="var(--ink-muted,#586273)">the agent's key may only</text><text x="304" y="232" font-size="14" font-family="JetBrains Mono, ui-monospace, monospace">call gate.swap</text></g>
-<g><rect x="564" y="140" width="236" height="116" rx="12" fill="var(--earned-area,#FFE9A8)" stroke="var(--ink,#141A26)" stroke-width="3"/>
-<text x="586" y="182" font-size="20" font-weight="800" style="font-stretch:112%">ThrottleGate</text><text x="586" y="208" font-size="14">windows, strikes,</text><text x="586" y="226" font-size="14">whose fault it was</text></g>
-<g><rect x="860" y="150" width="236" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="880" y="188" font-size="18" font-weight="700">Uniswap v4 pool</text><text x="880" y="214" font-size="14" fill="var(--ink-muted,#586273)">+ ThrottleHook: TWAP</text><text x="880" y="232" font-size="14" fill="var(--ink-muted,#586273)">and price impact</text></g>
-<path d="M224 198H278" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
-<path d="M504 198H558" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
-<path d="M800 198H854" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
-<g><rect x="284" y="24" width="220" height="68" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="304" y="54" font-size="16" font-weight="700">Relayer</text><text x="304" y="76" font-size="14" fill="var(--ink-muted,#586273)">broadcasts, pays gas</text></g>
-<path d="M394 92V144" stroke="var(--ink,#141A26)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<g><rect x="564" y="24" width="236" height="68" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="584" y="54" font-size="16" font-weight="700">Principal (Owner)</text><text x="584" y="76" font-size="14" fill="var(--ink-muted,#586273)">sets limits, approves held</text></g>
-<path d="M682 92V134" stroke="var(--ink,#141A26)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<g><rect x="564" y="316" width="236" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="584" y="352" font-size="18" font-weight="700">ENS: ThrottleResolver</text><text x="584" y="378" font-size="14" fill="var(--ink-muted,#586273)">live window, status,</text><text x="584" y="396" font-size="14" fill="var(--ink-muted,#586273)">faults, worst-case loss</text></g>
-<path d="M682 256V310" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
-<g><rect x="860" y="316" width="236" height="96" rx="12" fill="var(--panel,#FFFFFF)" stroke="var(--ink,#141A26)" stroke-width="1.5"/>
-<text x="880" y="352" font-size="18" font-weight="700">Anyone</text><text x="880" y="378" font-size="14" fill="var(--ink-muted,#586273)">site, Claude via MCP,</text><text x="880" y="396" font-size="14" fill="var(--ink-muted,#586273)">ERC-8004 reputation</text></g>
-<path d="M800 364H854" stroke="var(--ink,#141A26)" stroke-width="1.5" marker-end="url(#a)"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" font-family="Helvetica,Arial,sans-serif">
+<defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M0 0L14 7L0 14z" fill="#141A26"/></marker></defs>
+<rect width="1200" height="560" rx="18" fill="#F3F4EF"/>
+<text x="40" y="52" font-size="26" font-weight="700" fill="#141A26">How Throttle fits together</text>
+<g font-size="17" fill="#141A26" text-anchor="middle">
+<rect x="40" y="110" width="170" height="90" rx="14" fill="#FFE9A8" stroke="#141A26" stroke-width="2.5"/><text x="125" y="148" font-weight="700">AI agent</text><text x="125" y="172" font-size="14">holds a key that can</text><text x="125" y="190" font-size="14">call one function</text>
+<rect x="260" y="110" width="170" height="90" rx="14" fill="#fff" stroke="#141A26" stroke-width="2.5"/><text x="345" y="148" font-weight="700">Relayer</text><text x="345" y="172" font-size="14">pays gas, submits</text><text x="345" y="190" font-size="14">signed intents</text>
+<rect x="480" y="95" width="210" height="120" rx="14" fill="#CFE6FB" stroke="#2D5BD7" stroke-width="2.5"/><text x="585" y="130" font-weight="700">Bloxchain account</text><text x="585" y="155" font-size="14">RuntimeRBAC + Guard</text><text x="585" y="175" font-size="14">agent may call gate.swap</text><text x="585" y="195" font-size="14">and nothing else</text>
+<rect x="740" y="95" width="210" height="120" rx="14" fill="#FFC83D" stroke="#141A26" stroke-width="3"/><text x="845" y="130" font-weight="700">ThrottleGate</text><text x="845" y="155" font-size="14">window W per epoch</text><text x="845" y="175" font-size="14">grows on clean trades,</text><text x="845" y="195" font-size="14">halves on agent faults</text>
+<rect x="990" y="95" width="170" height="120" rx="14" fill="#fff" stroke="#141A26" stroke-width="2.5"/><text x="1075" y="130" font-weight="700">Uniswap v4</text><text x="1075" y="155" font-size="14">PoolManager +</text><text x="1075" y="175" font-size="14">ThrottleHook</text><text x="1075" y="195" font-size="14">(TWAP check)</text>
+</g>
+<g stroke="#141A26" stroke-width="2.5" fill="none" marker-end="url(#a)"><path d="M210 155H258"/><path d="M430 155H478"/><path d="M690 155H738"/><path d="M950 155H988"/></g>
+<g font-size="15" text-anchor="middle">
+<text x="845" y="248" font-size="14" fill="#586273">a refused swap is classified by the gate:</text>
+<path d="M800 215V262" stroke="#D4380D" stroke-width="2.5" fill="none"/><path d="M890 215V262" stroke="#2D5BD7" stroke-width="2.5" fill="none"/>
+<rect x="700" y="268" width="190" height="64" rx="12" fill="#FADBD0" stroke="#D4380D" stroke-width="2.5"/><text x="795" y="296" font-weight="700" fill="#141A26">Agent's fault</text><text x="795" y="318" font-size="13" fill="#141A26">strike, window halves</text>
+<rect x="910" y="268" width="190" height="64" rx="12" fill="#CFE6FB" stroke="#2D5BD7" stroke-width="2.5"/><text x="1005" y="296" font-weight="700" fill="#141A26">Market's fault</text><text x="1005" y="318" font-size="13" fill="#141A26">refund, no strike</text>
+</g>
+<g font-size="17" fill="#141A26" text-anchor="middle">
+<rect x="40" y="400" width="250" height="110" rx="14" fill="#fff" stroke="#141A26" stroke-width="2.5"/><text x="165" y="436" font-weight="700">Owner (normal wallet)</text><text x="165" y="462" font-size="14">pause, reinstate, approve held</text><text x="165" y="482" font-size="14">trades, raise ceiling after</text><text x="165" y="502" font-size="14">a 24-hour time lock</text>
+<rect x="340" y="400" width="250" height="110" rx="14" fill="#fff" stroke="#141A26" stroke-width="2.5"/><text x="465" y="436" font-weight="700">ENS names</text><text x="465" y="462" font-size="14">ThrottleResolver answers</text><text x="465" y="482" font-size="14">throttle.window live from</text><text x="465" y="502" font-size="14">the gate, on every lookup</text>
+<rect x="640" y="400" width="250" height="110" rx="14" fill="#fff" stroke="#141A26" stroke-width="2.5"/><text x="765" y="436" font-weight="700">ERC-8004 attestor</text><text x="765" y="462" font-size="14">ownerless contract posts the</text><text x="765" y="482" font-size="14">earned window as reputation;</text><text x="765" y="502" font-size="14">0 when suspended</text>
+<rect x="940" y="400" width="220" height="110" rx="14" fill="#FFE9A8" stroke="#141A26" stroke-width="2.5"/><text x="1050" y="436" font-weight="700">MCP server</text><text x="1050" y="462" font-size="14">any AI asks "may this</text><text x="1050" y="482" font-size="14">agent trade 20?" from</text><text x="1050" y="502" font-size="14">its ENS name alone</text>
+</g>
+<g stroke="#141A26" stroke-width="2.5" fill="none"><path d="M165 400V240Q165 215 190 215H480" stroke-dasharray="8 6" marker-end="url(#a)"/><path d="M465 400V372H1050V400"/><path d="M765 400V372"/></g>
+<text x="620" y="364" font-size="14" fill="#586273" text-anchor="middle">all three read the gate</text>
+<text x="40" y="545" font-size="14" fill="#586273">Solid arrows: a trade's path. Dashed: owner controls. Lower row: all read the gate, nothing is typed by hand.</text>
+</svg>
