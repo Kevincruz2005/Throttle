@@ -121,7 +121,7 @@ To see the same lookup without installing anything, [ask an agent's limits live 
 | Second mandate created, accepting the first as an issuer | [`0xc88b6841…`](https://sepolia.etherscan.io/tx/0xc88b68411f91e12cf88a894f8dee0bac4f0f5af308fd65c66aeaee44220cbad7) |
 | Steady enrolled there with earned trust (S = half its best window) | [`0x4f1c7521…`](https://sepolia.etherscan.io/tx/0x4f1c752176da7dab701eada22f236327a6a1afca9c747fc033fd7af3ec15513e) |
 
-Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`, attestor `0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0`, playground account `0x93ff42B6C2BC800cD158BF4d0D5B4A5578Eb5802` (mandate 4). All addresses and transactions: `deployments/sepolia.json`.
+Contracts (Sepolia): gate `0x5c12f0a0eff4de6f3598810943900a1232842572`, hook `0x2b5140cade6d017ebaee56e81966fe631bbc60c0`, router hook `0xfE2cec5f9E3625b7Ec4253D9c438eBd628F360C0` (pool `0xff45a927…f6fb`, mandate 3), resolver `0x37e881a5b6cc443ccb4312edb6209478c57db9c8`, attestor `0xa9e3b37a736e4a19904a70d893ee99f8b3f4ccb0`, playground account `0x93ff42B6C2BC800cD158BF4d0D5B4A5578Eb5802` (mandate 4). All addresses and the proof transactions: `deployments/sepolia.json`.
 
 ## Evidence: adaptive window vs a fixed cap
 
@@ -193,8 +193,8 @@ About 90% of an agent swap is the Bloxchain account path (meta-tx signature and 
 | Contract unit | The gate, both hooks, the resolvers, the attestor, window and price math | 119 |
 | Invariant fuzzing | 64 runs of 50 random calls. After every call: a market fault never changes the window and always refunds; an agent fault never moves tokens and leaves `W` at most `max(F, W/2)`; `W` never grows without credited volume; nothing trades without consent; the gate never holds tokens; the fleet's windows add up to the capacity used, within `K` | 4 invariants |
 | Experiments | Adaptive window vs a fixed cap, fault attribution, congestion fee vs a static fee | 5 |
-| Node | Agents, relayer (outbox, escalation, playground), MCP server, scripts | 50 |
-| Web | `?name=` and old-link redirects, no private `.env` value in the build, docs links, TCP phases | 13 |
+| Node | Agents, relayer (outbox, escalation, playground), MCP server, scripts | 51 |
+| Web | `?name=` and old-link redirects, no private `.env` value in the build, docs links, TCP phases, the hero diagram's rounds | 16 |
 | Sepolia fork | The same code against the deployed contracts: hooks, resolver, agents, red team, relayer, MCP | 3 contract, 17 node; need `SEPOLIA_RPC_URL` and anvil |
 
 ## Run it

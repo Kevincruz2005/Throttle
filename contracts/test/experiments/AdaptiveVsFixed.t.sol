@@ -221,6 +221,7 @@ contract AdaptiveVsFixedTest is GateBase {
         assertLt(store[3 * 8 + 1].clean, thGood.clean, "throttle: careless agent shrinks its own window");
         Res storage thGreedy = store[3 * 8 + 2];
         assertGe(thGreedy.suspEpoch, 0, "greedy attacker suspended");
+        assertLe(thGreedy.suspEpoch, 1, "greedy attacker suspended within one epoch");
         assertLe(thGreedy.dump, CEIL, "greedy attacker dumps at most one ceiling");
         assertGe(store[2 * 8 + 2].dump, 10 * thGreedy.dump, "fixed cap at the ceiling never suspends the greedy attacker");
         assertLe(store[3 * 8 + 3].auth, store[2 * 8 + 3].auth, "throttle authority never exceeds a fixed cap at the ceiling");
