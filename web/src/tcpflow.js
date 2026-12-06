@@ -3,12 +3,13 @@
 // every arrow is a transaction, every box count a WindowChanged event. Slow start's doubling is not drawn because it never
 // happened on Sepolia (the floor keeps W >= S); it applies to portable trust and reinstatement only.
 import { tusdOf } from './gate.js';
+import { EXPLORER } from './ui.js';
 import { REASON_WORDS, usd } from './wchart.js';
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const NS = 'http://www.w3.org/2000/svg';
-const AX = 122, GX = 362, TOP = 14, LANE = 38, SHOW = 7; // agent and gate lifelines; lane geometry; trades visible at once
+const AX = 122, GX = 362, TOP = 14, LANE = 39, SHOW = 7; // agent and gate lifelines; lane geometry; trades visible at once
 
 /** Per step: the round it belongs to, whether it is an owner-approved held trade, and whether it is idle decay with no trade.
  *  A round ends where W changes (grow, halve or decay), like `_grow` firing once credited >= W. Held trades earn no credit
@@ -27,13 +28,18 @@ const node = (tag, attrs, parent) => { const e = document.createElementNS(NS, ta
 const text = (parent, attrs, str) => Object.assign(node('text', attrs, parent), { textContent: str });
 const grow = (e, ms, from = 'scaleX(0)') => e.animate([{ transform: from, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }).finished;
 const tr = (x, y) => `translate(${x}px, ${y}px)`;
-/** A segment drawn as a labelled box resting on its arrow: dir 1 = agent to gate (line y 8 to 13), -1 = the answer back (y 27 to 32). */
-function packet(parent, cls, label, x, dir) {
-  const g = node('g', { class: `f-pkt ${cls}` }, parent), t = text(g, { x: 0, y: 4, 'text-anchor': 'middle' }, label);
-  const w = Math.ceil((t.getComputedTextLength?.() || label.length * 6.4) + 14), r = node('rect', { x: -w / 2, y: -7.5, width: w, height: 15, rx: 3 });
+/** A segment drawn as a labelled box resting on its arrow: dir 1 = agent to gate (line y 9 to 14), -1 = the answer back (y 28 to 33). */
+function packet(parent, cls, label, x, dir, ratio = null, over = '') {
+  const bar = ratio != null, h = bar ? 19 : 15;
+  const g = node('g', { class: `f-pkt ${cls}` }, parent), t = text(g, { x: 0, y: bar ? 1 : 4, 'text-anchor': 'middle' }, label);
+  const w = Math.ceil((t.getComputedTextLength?.() || label.length * 6.4) + 14), r = node('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3 });
   g.insertBefore(r, t);
+  if (bar) { // the trade's size against the window it is checked against: the whole bar is the window
+    node('rect', { x: -w / 2 + 5, y: 4.5, width: w - 10, height: 3, rx: 1.5, class: 'f-track' }, g);
+    node('rect', { x: -w / 2 + 5, y: 4.5, width: (w - 10) * Math.min(1, ratio), height: 3, rx: 1.5, class: `f-fill ${over}` }, g);
+  }
   const lo = AX + 5 + w / 2, hi = GX - 5 - w / 2, cx = Math.min(hi, Math.max(lo, x));
-  const y = dir === 1 ? (px) => 8 + 5 * (px - AX) / (GX - AX) : (px) => 27 + 5 * (GX - px) / (GX - AX);
+  const y = dir === 1 ? (px) => 9 + 5 * (px - AX) / (GX - AX) : (px) => 28 + 5 * (GX - px) / (GX - AX);
   g.style.transform = tr(cx, y(cx));
   return { g, x: cx, x0: dir === 1 ? lo : hi, y };
 }
@@ -50,11 +56,11 @@ export function mountFlow(box, data, step) {
   const unit = maxW / unit0 > 8 ? maxW / 8 : unit0;
   box.setAttribute('aria-label', `steady's ${n} real trades on Sepolia, drawn like TCP's diagram: the agent sends, the gate answers filled or refused, and the window, drawn as boxes, grows or halves. It is now ${usd(steps.at(-1).W)} tUSD.`);
   box.innerHTML = `<svg viewBox="0 0 ${GX + 12} ${TOP + SHOW * LANE}" aria-hidden="true">
-    <text class="f-cap" x="0" y="11">window</text><text class="f-w" x="0" y="34"></text><g class="f-box"></g>
+    <text class="f-cap" x="0" y="11">window (replay)</text><text class="f-w" x="0" y="34"></text><g class="f-box"></g>
     <line class="f-life" x1="${AX}" y1="${TOP}" x2="${AX}" y2="${TOP + SHOW * LANE}"/><line class="f-life" x1="${GX}" y1="${TOP}" x2="${GX}" y2="${TOP + SHOW * LANE}"/>
     <text class="f-end" x="${AX}" y="10" text-anchor="middle">agent</text><text class="f-end" x="${GX}" y="10" text-anchor="middle">gate</text>
     <g class="f-rounds"></g><g class="f-lanes"></g>
-  </svg><figcaption><span class="g-now">Loading steady's trades…</span><span class="g-sub">Real trades, drawn like TCP. One box = ${usd(unit, 0)} tUSD. Slow start never occurred.</span></figcaption>`;
+  </svg><figcaption><span class="g-now">Loading steady's trades…</span><span class="g-sub">Real trades, replayed like TCP. One box = ${usd(unit, 0)} tUSD. Slow start never occurred.</span></figcaption>`;
   const $ = (c) => box.querySelector(c), lanesG = $('.f-lanes'), roundsG = $('.f-rounds'), boxG = $('.f-box'), wNum = $('.f-w'), now = $('.g-now');
 
   let shownW = null, prevCount = 0;
@@ -115,11 +121,12 @@ export function mountFlow(box, data, step) {
       return { lane, parts: [t], v: { how: 'drop', say: `Idle epochs, no trades: the window decays ${usd(s.before)} → ${usd(s.W)}.` } };
     }
     const dash = inf.held ? ' held' : '';
-    const fwd = node('path', { d: `M${AX} 8L${GX} 13`, class: `f-fwd${dash}` }, g), fh = node('path', { d: `M${GX} 13l-8 -3.5v7z`, class: 'f-head' }, g);
-    const ret = node('path', { d: `M${GX} 27L${AX} 32`, class: `f-ret ${v.cls}` }, g), rh = node('path', { d: `M${AX} 32l8 -3.5v7z`, class: `f-head ${v.cls}` }, g);
-    const amt = tusdOf(s);
-    const pf = packet(g, dash.trim(), amt ? `${usd(amt)} tUSD${inf.held ? ', held' : ''}` : 'request', AX + 0.36 * (GX - AX), 1);
-    const pr = packet(g, v.cls, v.ret, AX + 0.62 * (GX - AX), -1);
+    const fwd = node('path', { d: `M${AX} 9L${GX} 14`, class: `f-fwd${dash}` }, g), fh = node('path', { d: `M${GX} 14l-8 -3.5v7z`, class: 'f-head' }, g);
+    const ret = node('path', { d: `M${GX} 28L${AX} 33`, class: `f-ret ${v.cls}` }, g), rh = node('path', { d: `M${AX} 33l8 -3.5v7z`, class: `f-head ${v.cls}` }, g);
+    const amt = tusdOf(s), ratio = amt && Number(s.before) > 0 ? Number(amt) / Number(s.before) : null, over = ratio > 1; // size against its window
+    const link = () => { const a = node('a', { href: EXPLORER + s.tx, target: '_blank', rel: 'noopener' }, g); node('title', {}, a).textContent = 'Open this transaction on Etherscan'; return a; };
+    const pf = packet(link(), dash.trim(), amt ? `${usd(amt)} tUSD${over ? `, ${ratio.toFixed(1)}× window` : ''}` : 'request', AX + 0.36 * (GX - AX), 1, ratio, over ? (inf.held ? 'held' : 'over') : '');
+    const pr = packet(link(), v.cls, v.ret, AX + 0.62 * (GX - AX), -1);
     for (const e of [fwd, fh, ret, rh, pf.g, pr.g]) e.style.opacity = 0;
     return { lane, v, pk: { pf, pr }, steps: { fwd, fh, ret, rh, pf: pf.g, pr: pr.g } };
   }

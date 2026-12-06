@@ -173,6 +173,9 @@ main { display: block; }
 .f-pkt.af rect { fill: var(--packet-af); stroke: var(--agent-fault); }
 .f-pkt.mf rect { fill: var(--panel); stroke: var(--market-fault); stroke-width: 2; }
 .f-pkt.held rect { stroke-dasharray: 4 3; }
+.f-pkt rect.f-track { fill: #fff; stroke: none; opacity: .75; }
+.f-pkt rect.f-fill { fill: var(--ink); stroke: none; } .f-pkt rect.f-fill.over { fill: var(--agent-fault); }
+.f-lane a { cursor: pointer; } .f-lane a:hover .f-pkt rect:first-of-type { stroke-width: 2.3; }
 .f-round { fill: none; stroke: var(--ink-muted); stroke-width: 1.4; }
 .f-rl { font-size: 12px; fill: var(--ink-muted); }
 .f-idle { font-size: 12px; fill: var(--ink-muted); }
