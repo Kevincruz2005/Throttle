@@ -45,12 +45,16 @@ export function startChart(pub, cfg, { mandateId, accounts, ...els }) {
 
   async function refresh() {
     const head = await pub.getBlockNumber();
+    let missing = 0;
     if (head >= next) {
-      const { logs } = await chunkedLogs(pub, { address: cfg.gate, events: [wEv, sEv], args: { mandateId: id } }, next, head);
+      const { logs, failed } = await chunkedLogs(pub, { address: cfg.gate, events: [wEv, sEv], args: { mandateId: id } }, next, head);
+      missing = failed.length; // a gap: keep `next` and drop this batch, so the whole range is asked again on the next refresh
+      if (!missing) {
       const mine = logs.filter((l) => byAcct[l.args.account.toLowerCase()]).sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex);
       next = head + 1n;
       await Promise.all([...new Set(mine.map((l) => l.blockNumber))].filter((b) => !ts.has(b)).map(async (b) => ts.set(b, Number((await pub.getBlock({ blockNumber: b })).timestamp) * 1000)));
       for (const l of mine) events.push({ label: byAcct[l.args.account.toLowerCase()], t: ts.get(l.blockNumber), W: l.eventName === 'WindowChanged' ? Number(l.args.newW) : null, oldW: l.eventName === 'WindowChanged' ? Number(l.args.oldW) : null });
+      }
     }
     [mandate, seats] = await Promise.all([
       pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'mandateOf', args: [id] }),
@@ -59,7 +63,7 @@ export function startChart(pub, cfg, { mandateId, accounts, ...els }) {
     if (stopped) return; // the user switched mandate while this one was loading
     els.onMandate?.(mandate, capacityK(mandate));
     render();
-    els.status.textContent = `${events.length} window events since block ${cfg.deployBlock}. Updated ${new Date().toLocaleTimeString()}; refreshes every 12 s.`;
+    els.status.textContent = missing ? `Some history didn't load from the public RPC; retrying in 12 s. Live windows below are current.` : `${events.length} window events since block ${cfg.deployBlock}. Updated ${new Date().toLocaleTimeString()}; refreshes every 12 s.`;
   }
   const tick = () => refresh().catch((e) => { els.status.textContent = `Couldn't read Sepolia: ${e.shortMessage ?? e.message}. Retrying in 12 s.`; });
   tick();

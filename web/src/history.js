@@ -20,7 +20,12 @@ export async function chunkedLogs(pub, params, from, to) {
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     while (i < jobs.length) {
       const [a, b] = jobs[i++];
-      try { logs.push(...(await pub.getLogs({ ...params, fromBlock: a, toBlock: b }))); } catch (e) { failed.push([a, b, e.shortMessage ?? e.message]); }
+      for (let k = 0; ; k++) { // public RPCs fail a share of getLogs calls at random: a retry usually reaches another node
+        try { logs.push(...(await pub.getLogs({ ...params, fromBlock: a, toBlock: b }))); break; } catch (e) {
+          if (k === 2) { failed.push([a, b, e.shortMessage ?? e.message]); break; }
+          await new Promise((r) => setTimeout(r, 800 * (k + 1)));
+        }
+      }
     }
   }));
   return { logs, failed };
