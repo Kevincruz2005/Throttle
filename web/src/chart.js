@@ -56,6 +56,7 @@ export function startChart(pub, cfg, { mandateId, accounts, ...els }) {
       pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'mandateOf', args: [id] }),
       Promise.all(labels.map((l) => pub.readContract({ address: cfg.gate, abi: gateAbi, functionName: 'seatOf', args: [id, accounts[l]] }))).then((r) => Object.fromEntries(labels.map((l, i) => [l, r[i]]))),
     ]);
+    if (stopped) return; // the user switched mandate while this one was loading
     els.onMandate?.(mandate, capacityK(mandate));
     render();
     els.status.textContent = `${events.length} window events since block ${cfg.deployBlock}. Updated ${new Date().toLocaleTimeString()}; refreshes every 12 s.`;
