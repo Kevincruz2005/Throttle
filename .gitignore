@@ -25,3 +25,4 @@ runs/
 
 # local browser automation output
 .playwright-mcp/
+/throttle-design-kit.zip
