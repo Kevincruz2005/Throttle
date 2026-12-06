@@ -70,7 +70,7 @@ export function mountWindowChart(box, opts = {}) {
 
   function draw(k = 1) {
     const w = Math.max(280, box.clientWidth), h = size === 'mini' ? 120 : size === 'hero' ? box.clientHeight || 280 : Math.round(Math.min(360, Math.max(240, w * 0.42)));
-    const pad = size === 'hero' ? { l: 0, r: 0, t: 36, b: 0 } : size === 'mini' ? { l: 4, r: 4, t: 18, b: 4 } : { l: 46, r: 16, t: 28, b: 24 };
+    const pad = size === 'hero' ? { l: 0, r: 0, t: 30, b: 0 } : size === 'mini' ? { l: 4, r: 4, t: 18, b: 4 } : { l: 46, r: 16, t: 28, b: 24 };
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     if (size !== 'hero') svg.setAttribute('height', h);
     svg.replaceChildren();
@@ -79,7 +79,7 @@ export function mountWindowChart(box, opts = {}) {
     const { start, steps } = data, vals = [start, ...steps.map((s) => s.W)];
     if (k < 1 && vals.length > 1) vals[vals.length - 1] = steps.at(-1).before + (steps.at(-1).W - steps.at(-1).before) * k;
     const sv = opts.tcp && steps.length ? [data.startS ?? steps[0].S, ...steps.map((s) => s.S)] : [];
-    const max = Math.max(...vals, ...sv, opts.floor ?? 0, 1) * 1.3;
+    const max = Math.max(...vals, ...sv, opts.floor ?? 0, 1) * (size === 'hero' ? 1.08 : 1.3); // the landing chart rises close to the hero above it
     const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b, n = steps.length + 1;
     const x = (i) => L + (i / n) * (R - L), y = (v) => B - (v / max) * (B - T);
     const top = max / 1e6, raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw || 1)), step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw) * 1e6;
